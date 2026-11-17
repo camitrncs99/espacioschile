@@ -118,7 +118,7 @@
 <main class="flex-grow flex items-center justify-center px-margin-mobile py-lg">
 <div class="bg-surface-container-lowest rounded-xl shadow-[0px_12px_32px_rgba(0,0,0,0.12)] border border-outline-variant p-md md:p-lg w-full max-w-2xl">
 <div class="text-center mb-md"><h1 class="text-headline-lg font-bold text-on-surface mb-xs tracking-tight">Crear cuenta</h1><p class="text-body-sm text-on-surface-variant font-normal">Únete a la red inmobiliaria líder en Chile.</p></div>
-<form class="space-y-sm"><!-- Nombres y Apellidos -->
+<form id="signup-form" class="space-y-sm"><!-- Nombres y Apellidos -->
 <div class="grid grid-cols-1 md:grid-cols-2 gap-sm">
   <div>
     <label class="block font-label-md text-label-md text-on-surface-variant mb-base" for="firstName">Nombres</label>
@@ -137,7 +137,7 @@
       <label class="block font-label-md text-label-md text-on-surface-variant" for="rut">RUT</label>
       <span class="font-label-md text-[11px] text-outline">Sin puntos y con guión</span>
     </div>
-    <input class="w-full rounded-lg border border-outline-variant bg-surface px-sm py-2 font-body-md text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors" id="rut" name="rut" placeholder="Ej: 12.345.678-K" type="text" required="">
+    <input class="w-full rounded-lg border border-outline-variant bg-surface px-sm py-2 font-body-md text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors" id="rut" name="rut" placeholder="Ej: 12345678-K" type="text" required="">
   </div>
   <div>
     <label class="block font-label-md text-label-md text-on-surface-variant mb-base" for="birthDate">Fecha de nacimiento</label>
@@ -193,14 +193,14 @@
   <div>
     <label class="block font-label-md text-label-md text-on-surface-variant mb-base" for="password">Contraseña</label>
     <div class="relative">
-      <input class="w-full rounded-lg border border-outline-variant bg-surface px-sm py-2 pr-10 font-body-md text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors" id="password" name="password" placeholder="Mínimo 8 caracteres" type="password" required="">
+      <input class="w-full rounded-lg border border-outline-variant bg-surface px-sm py-2 pr-10 font-body-md text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors" id="password" name="password" placeholder="Mínimo 8 caracteres" minlength="8" type="password" required="">
       <button class="absolute inset-y-0 right-0 pr-3 flex items-center text-on-surface-variant hover:text-primary transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">visibility</span></button>
     </div>
   </div>
   <div>
     <label class="block font-label-md text-label-md text-on-surface-variant mb-base" for="confirmPassword">Confirmar contraseña</label>
     <div class="relative">
-      <input class="w-full rounded-lg border border-outline-variant bg-surface px-sm py-2 pr-10 font-body-md text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors" id="confirmPassword" name="confirmPassword" placeholder="Repite tu contraseña" type="password" required="">
+      <input class="w-full rounded-lg border border-outline-variant bg-surface px-sm py-2 pr-10 font-body-md text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors" id="confirmPassword" name="confirmPassword" placeholder="Repite tu contraseña" minlength="8" type="password" required="">
       <button class="absolute inset-y-0 right-0 pr-3 flex items-center text-on-surface-variant hover:text-primary transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">visibility</span></button>
     </div>
   </div>
@@ -218,6 +218,7 @@
   </div>
 </div>
 
+<p id="signup-message" role="status" aria-live="polite" class="hidden text-sm text-red-700"></p>
 <!-- Botón Principal -->
 <button class="w-full mt-2 bg-primary text-on-primary font-title-lg text-title-lg rounded-lg py-3 px-4 hover:shadow-[0px_4px_12px_rgba(0,51,102,0.12)] hover:-translate-y-px transition-all duration-200 active:scale-95 cursor-pointer" type="submit">
   Crear cuenta
@@ -240,46 +241,99 @@
 </div>
 </main>
 <script>
-  const signupForm = document.querySelector('form');
+  // DEMO FRONTEND: registro visual. No almacena contraseñas, RUT, fecha de nacimiento ni teléfono.
+  // La identidad real y la validación de credenciales requerirán un backend.
+  const signupForm = document.getElementById('signup-form');
   const rutInput = document.getElementById('rut');
+  const passwordInput = document.getElementById('password');
+  const confirmInput = document.getElementById('confirmPassword');
+  const emailInput = document.getElementById('email');
+  const message = document.getElementById('signup-message');
 
   function isValidRut(value) {
-    const normalizedRut = value.trim().replace(/[.\s]/g, '').toUpperCase();
-    const rutMatch = normalizedRut.match(/^([1-9]\d{0,7})-?([\dK])$/);
-
-    if (!rutMatch) {
-      return false;
+    const rut = value.trim().replace(/[.\s]/g, '').toUpperCase();
+    const match = rut.match(/^([1-9]\d{0,7})-?([\dK])$/);
+    if (!match) return false;
+    let sum = 0, factor = 2;
+    for (let i = match[1].length - 1; i >= 0; i--) {
+      sum += Number(match[1][i]) * factor;
+      factor = factor === 7 ? 2 : factor + 1;
     }
-
-    const body = rutMatch[1];
-    const verifier = rutMatch[2];
-    let sum = 0;
-    let multiplier = 2;
-
-    for (let index = body.length - 1; index >= 0; index--) {
-      sum += Number(body[index]) * multiplier;
-      multiplier = multiplier === 7 ? 2 : multiplier + 1;
-    }
-
     const remainder = 11 - (sum % 11);
-    const expectedVerifier = remainder === 11 ? '0' : remainder === 10 ? 'K' : String(remainder);
-
-    return verifier === expectedVerifier;
+    const dv = remainder === 11 ? '0' : remainder === 10 ? 'K' : String(remainder);
+    return match[2] === dv;
   }
 
-  rutInput.addEventListener('input', () => rutInput.setCustomValidity(''));
+  function showError(text) {
+    message.textContent = text;
+    message.classList.remove('hidden');
+  }
+  function clearError() {
+    message.textContent = '';
+    message.classList.add('hidden');
+  }
 
-  signupForm.addEventListener('submit', (event) => {
+  rutInput.addEventListener('input', () => { rutInput.setCustomValidity(''); clearError(); });
+  confirmInput.addEventListener('input', () => { confirmInput.setCustomValidity(''); clearError(); });
+
+  document.querySelectorAll('button[type="button"]').forEach(button => {
+    const field = button.parentElement.querySelector('input[type="password"], input[data-password-field]');
+    if (!field) return;
+    field.dataset.passwordField = 'true';
+    button.setAttribute('aria-label', 'Mostrar contraseña');
+    button.addEventListener('click', () => {
+      const visible = field.type === 'text';
+      field.type = visible ? 'password' : 'text';
+      button.setAttribute('aria-label', visible ? 'Mostrar contraseña' : 'Ocultar contraseña');
+      button.querySelector('.material-symbols-outlined').textContent = visible ? 'visibility' : 'visibility_off';
+    });
+  });
+
+  signupForm.addEventListener('submit', event => {
     event.preventDefault();
+    clearError();
+    rutInput.setCustomValidity('');
+    confirmInput.setCustomValidity('');
 
     if (!isValidRut(rutInput.value)) {
-      rutInput.setCustomValidity('Ingresa un RUT válido, por ejemplo 12.345.678-K.');
+      rutInput.setCustomValidity('Ingresa un RUT válido, por ejemplo 12345678-5.');
       rutInput.reportValidity();
-      rutInput.focus();
+      return;
+    }
+    if (passwordInput.value.length < 8) {
+      showError('La contraseña debe tener al menos 8 caracteres.');
+      passwordInput.focus();
+      return;
+    }
+    if (passwordInput.value !== confirmInput.value) {
+      confirmInput.setCustomValidity('Las contraseñas no coinciden.');
+      confirmInput.reportValidity();
+      return;
+    }
+    const email = emailInput.value.trim().toLowerCase();
+    if (['admin@espacioschile.cl', 'propietario@espacioschile.cl'].includes(email)) {
+      showError('Este correo está reservado para las cuentas de demostración.');
       return;
     }
 
-    window.location.href = 'login.html';
+    let accounts;
+    try {
+      accounts = JSON.parse(localStorage.getItem('espacioschile_demo_accounts') || '{}');
+      if (!accounts || typeof accounts !== 'object' || Array.isArray(accounts)) accounts = {};
+    } catch (_) { accounts = {}; }
+    if (Object.prototype.hasOwnProperty.call(accounts, email)) {
+      showError('Ya existe una cuenta de demostración con este correo. Inicia sesión.');
+      return;
+    }
+    const nombre = (document.getElementById('firstName').value + ' ' + document.getElementById('lastName').value).trim();
+    accounts[email] = { nombre, rol: 'CLIENTE', propietarioHabilitado: false };
+    try {
+      localStorage.setItem('espacioschile_demo_accounts', JSON.stringify(accounts));
+      // El usuario deberá ingresar en la siguiente pantalla (sin fingir una autenticación real).
+      window.location.href = 'login.html?registrado=1';
+    } catch (_) {
+      showError('No se pudo guardar la demostración en este navegador. Revisa el almacenamiento local.');
+    }
   });
 </script>
 <!-- Footer -->

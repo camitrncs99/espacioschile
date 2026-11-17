@@ -127,7 +127,7 @@
     <!-- Acciones y Estado de Usuario -->
     <div class="flex items-center gap-sm"> 
       <!-- Único Botón de Publicar -->
-      <a class="bg-primary text-on-primary font-label-md text-label-md px-md py-sm rounded-lg hover:shadow-lg transition-all inline-block" href="publicar/publicarespacio.html">
+      <a class="bg-primary text-on-primary font-label-md text-label-md px-md py-sm rounded-lg hover:shadow-lg transition-all inline-block" data-requiere-sesion="publicar" href="publicar/publicarespacio.html">
         Publicar espacio
       </a>
 
@@ -237,7 +237,7 @@
 </div>
 <div class="mt-md pt-sm border-t border-surface-container-high flex items-center justify-between">
 <span class="text-xs text-on-surface-variant font-medium">Desde 15 m²</span>
-<a class="inline-flex items-center text-primary font-semibold text-sm group-hover:translate-x-1 transition-transform" href="explorer/detalleespacio.html">Ver espacios →</a>
+<a class="inline-flex items-center text-primary font-semibold text-sm group-hover:translate-x-1 transition-transform" href="explorer/buscadorespacios.html">Ver espacios →</a>
 </div>
 </div>
 </div>
@@ -628,14 +628,14 @@
 </div>
 </section>
 <!-- CTA Section -->
-<section class="max-w-max-width mx-auto px-margin-mobile md:px-margin-desktop py-xl"></section>
+<section class="max-w-max-width mx-auto px-margin-mobile md:px-margin-desktop py-xl">
 <div class="bg-primary rounded-xl p-xl text-center relative overflow-hidden flex flex-col items-center">
 <!-- Subtle background pattern using tailwind -->
 <div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(circle at 2px 2px, white 1px, transparent 0); background-size: 24px 24px;"></div>
 <h2 class="relative z-10 font-display-lg text-display-lg text-on-primary mb-md hidden md:block">¿Tienes un espacio vacío?</h2>
 <h2 class="relative z-10 font-headline-lg-mobile text-headline-lg-mobile text-on-primary mb-md md:hidden">¿Tienes un espacio vacío?</h2>
 <p class="relative z-10 font-body-lg text-body-lg text-primary-fixed-dim mb-lg max-w-xl mx-auto">Empieza a generar ingresos hoy mismo. Únete a miles de propietarios en todo Chile que confían en nuestra plataforma.</p>
-<a class="relative z-10 bg-secondary text-on-secondary font-label-md text-label-md px-xl py-md rounded-lg hover:bg-on-secondary-container transition-colors shadow-sm flex items-center gap-xs text-lg" href="publicar/publicarespacio.html">
+<a class="relative z-10 bg-secondary text-on-secondary font-label-md text-label-md px-xl py-md rounded-lg hover:bg-on-secondary-container transition-colors shadow-sm flex items-center gap-xs text-lg" data-requiere-sesion="publicar" href="publicar/publicarespacio.html">
                     Publicar mi espacio
                     <span class="material-symbols-outlined">arrow_forward</span>
 </a>
@@ -650,85 +650,71 @@
 </div>
 <div class="col-span-1 flex flex-col gap-sm">
 <a class="font-body-sm text-body-sm text-on-tertiary-container hover:text-secondary-fixed transition-colors" href="terminos-y-condiciones.html">Términos y Condiciones</a>
-<a class="font-body-sm text-body-sm text-on-tertiary-container hover:text-secondary-fixed transition-colors" href="#">Privacidad</a>
+<a class="font-body-sm text-body-sm text-on-tertiary-container hover:text-secondary-fixed transition-colors" href="#" aria-disabled="true" title="Página aún no implementada">Privacidad</a>
 </div>
 <div class="col-span-1 flex flex-col gap-sm">
-<a class="font-body-sm text-body-sm text-on-tertiary-container hover:text-secondary-fixed transition-colors" href="#">Contacto Local</a>
+<a class="font-body-sm text-body-sm text-on-tertiary-container hover:text-secondary-fixed transition-colors" href="#" aria-disabled="true" title="Página aún no implementada">Contacto Local</a>
 <a class="font-body-sm text-body-sm text-on-tertiary-container hover:text-secondary-fixed transition-colors" href="preguntas-frecuentes.html">Preguntas Frecuentes</a>
 </div>
 </footer>
 <div aria-hidden="true" data-snapdom-sandbox="true" id="snapdom-sandbox" style="position: absolute; left: -9999px; top: -9999px; width: 0px; height: 0px; overflow: hidden;"></div>
 <script>
-  function actualizarNavbarSesion() {
-    let sesion = null;
+  // Navegación del prototipo (solo frontend: no es control de acceso real).
+  function obtenerSesion() {
     try {
-      sesion = JSON.parse(localStorage.getItem('espacioschile_user'));
-    } catch (e) {
-      sesion = null;
-    }
-
-    // Buscamos el contenedor derecho del navbar (donde están Publicar y Mi Cuenta)
-    const nav = document.querySelector('nav');
-    if (!nav) return;
-
-    // Buscar enlace "Mi Cuenta" o enlaces que lleven a login
-    const linksLogin = Array.from(nav.querySelectorAll('a')).filter(a => 
-      a.getAttribute('href') && a.getAttribute('href').includes('login.html')
-    );
-
-    if (sesion && sesion.isLoggedIn) {
-      const nombreUsuario = sesion.nombre || 'Camila T.';
-      let urlPanel = 'propietario/dashboardpropietario.html';
-      const rol = (sesion.rol || '').toLowerCase();
-      if (rol === 'admin') urlPanel = 'admin/moderaciondeespacios.html';
-      if (rol === 'cliente') urlPanel = 'explorer/buscadorespacios.html';
-
-      // 1. Si existe el enlace de texto "Mi Cuenta" en el menú central, cambiarlo al Panel
-      const enlaceTexto = linksLogin.find(a => a.textContent.trim().toLowerCase().includes('mi cuenta'));
-      if (enlaceTexto) {
-        enlaceTexto.textContent = 'Mi Panel';
-        enlaceTexto.href = urlPanel;
-      }
-
-      // 2. Si existe el avatar o botón circular de login a la derecha, reemplazarlo por el bloque de sesión
-      const avatarBtn = linksLogin.find(a => a !== enlaceTexto) || linksLogin[0];
-      if (avatarBtn) {
-        const contenedorPadre = avatarBtn.parentElement;
-        
-        // Creamos el bloque con Foto, Nombre y Botón de Salida
-        const divSesion = document.createElement('div');
-        divSesion.className = 'flex items-center gap-sm ml-sm';
-        divSesion.innerHTML = `
-          <a href="${urlPanel}" class="flex items-center gap-xs group text-on-surface hover:text-primary transition-colors" title="Ir al Panel">
-            <div class="w-10 h-10 rounded-full overflow-hidden border-2 border-primary">
-              <img alt="Perfil" class="w-full h-full object-cover" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80">
-            </div>
-            <span class="font-body-md text-sm font-semibold hidden md:inline-block">${nombreUsuario}</span>
-          </a>
-          <button onclick="cerrarSesionPrototipo(event)" title="Cerrar Sesión" class="text-outline hover:text-error transition-colors p-1.5 flex items-center justify-center rounded-lg hover:bg-error-container/20 cursor-pointer">
-            <span class="material-symbols-outlined text-xl">logout</span>
-          </button>
-        `;
-        avatarBtn.replaceWith(divSesion);
-      }
+      const datos = JSON.parse(localStorage.getItem('espacioschile_user'));
+      return datos && datos.isLoggedIn ? datos : null;
+    } catch (_) {
+      return null;
     }
   }
 
-  function cerrarSesionPrototipo(e) {
-    if (e) e.preventDefault();
+  function rutaPanel(sesion) {
+    const rol = String(sesion?.rol || '').toUpperCase();
+    if (rol === 'ADMIN') return 'admin/moderaciondeespacios.html';
+    if (rol === 'PROPIETARIO') return 'propietario/dashboardpropietario.html';
+    // Todo usuario registrado puede usar su área de cliente.
+    return 'cliente/mi-actividad.html';
+  }
+
+  function cerrarSesionPrototipo(evento) {
+    if (evento) evento.preventDefault();
     localStorage.removeItem('espacioschile_user');
     window.location.href = 'inicio.html';
   }
 
-  // Ejecutar al cargar la página
-  document.addEventListener('DOMContentLoaded', actualizarNavbarSesion);
-  // Ejecutar también inmediatamente por si el DOM ya estaba listo
-  if (document.readyState === 'interactive' || document.readyState === 'complete') {
-    actualizarNavbarSesion();
+  // Compatibilidad con el onclick que ya existía.
+  function logoutPrototipo(evento) { cerrarSesionPrototipo(evento); }
+
+  function actualizarNavbarSesion() {
+    const sesion = obtenerSesion();
+    const botonInvitado = document.getElementById('nav-guest-btn');
+    const menuUsuario = document.getElementById('nav-user-menu');
+    const enlacePanel = document.getElementById('nav-user-dashboard');
+    const nombreUsuario = document.getElementById('nav-user-name');
+    if (!botonInvitado || !menuUsuario) return;
+
+    botonInvitado.classList.toggle('hidden', Boolean(sesion));
+    menuUsuario.classList.toggle('hidden', !sesion);
+    menuUsuario.classList.toggle('flex', Boolean(sesion));
+    if (sesion) {
+      enlacePanel.href = rutaPanel(sesion);
+      nombreUsuario.textContent = sesion.nombre || sesion.name || 'Mi actividad';
+    }
   }
-</script>npm uninstall -g @nestjs/cli
-npm install -g @nestjs/cli@10.4.5cd backend
 
+  function irAPublicar(evento) {
+    if (obtenerSesion()) return;
+    evento.preventDefault();
+    // Preservar destino para el flujo de login, si se implementa después.
+    window.location.href = 'auth/login.html';
+  }
 
-
+  document.addEventListener('DOMContentLoaded', () => {
+    actualizarNavbarSesion();
+    document.querySelectorAll('[data-requiere-sesion="publicar"]').forEach(enlace => {
+      enlace.addEventListener('click', irAPublicar);
+    });
+  });
+</script>
 </body></html>

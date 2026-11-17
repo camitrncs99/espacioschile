@@ -177,6 +177,13 @@
         </div>
     </div>
 </div>
+<!-- Aviso de activación de propietario para clientes registrados -->
+<div id="habilitar-propietario" class="hidden w-full max-w-4xl mb-md bg-surface-container-lowest border border-outline-variant rounded-xl p-md shadow-sm" role="region" aria-label="Habilitar funciones de propietario">
+  <h2 class="font-title-lg text-title-lg text-primary font-bold mb-xs">Publica también como propietario</h2>
+  <p class="font-body-md text-body-md text-on-surface-variant mb-sm">Tu cuenta seguirá permitiéndote solicitar arriendos. Para publicar espacios, primero debes habilitar las funciones de propietario. Esta acción no verifica tu identidad ni aprueba automáticamente las publicaciones.</p>
+  <button id="activar-propietario" type="button" class="bg-secondary text-on-secondary px-md py-sm rounded-lg font-semibold hover:opacity-90">Habilitar funciones de propietario</button>
+</div>
+<p id="publicacion-error" class="hidden w-full max-w-4xl mb-md p-sm rounded-lg bg-error-container text-on-error-container text-sm" role="alert"></p>
 <!-- Main Form Area -->
 <div class="w-full max-w-4xl bg-surface-container-lowest rounded-xl border border-outline-variant p-md md:p-lg shadow-sm">
 <!-- Section: Tipo de Espacio (Taxonomía Completa) -->
@@ -211,7 +218,7 @@
 </div>
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-sm pt-1">
 <!-- 1. Oficinas Privadas y Tradicionales -->
-<div class="card-selectable selected border border-outline-variant rounded-xl p-3.5 flex items-start gap-3 relative" onclick="selectType(this)">
+<div class="card-selectable border border-outline-variant rounded-xl p-3.5 flex items-start gap-3 relative" onclick="selectType(this)">
 <div class="w-11 h-11 rounded-lg bg-surface-container flex items-center justify-center shrink-0 border border-outline-variant/50">
 <span class="material-symbols-outlined space-icon text-[24px] text-primary" style="font-variation-settings: 'FILL' 1;">corporate_fare</span>
 </div>
@@ -453,7 +460,7 @@
 <a class="font-label-md text-label-md text-on-surface-variant hover:text-primary px-md py-sm rounded-lg transition-colors border border-transparent hover:border-outline-variant" href="../inicio.html">
                     Cancelar
                 </a>
-<button class="bg-primary text-on-primary font-label-md text-label-md px-xl py-sm rounded-lg hover:bg-primary-container transition-colors shadow-sm flex items-center gap-xs" onclick="window.location.href='publicarespacio2.html'" type="button">
+<button class="bg-primary text-on-primary font-label-md text-label-md px-xl py-sm rounded-lg hover:bg-primary-container transition-colors shadow-sm flex items-center gap-xs" onclick="continuarPublicacion()" type="button">
                     Siguiente Paso
                     <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
 </button>
@@ -482,7 +489,17 @@
             }
         }
 
+        function selectTypeReset(el) {
+            el.classList.remove('selected');
+            const icon = el.querySelector('.space-icon');
+            if (icon) { icon.classList.remove('text-primary'); icon.classList.add('text-on-surface-variant'); icon.style.fontVariationSettings = "'FILL' 0"; }
+        }
+
         function switchCategoryGroup(group) {
+            // La selección anterior no debe persistir si está oculta en otra pestaña.
+            document.querySelectorAll('.card-selectable.selected').forEach(el => {
+                if (!el.closest('#content-' + group)) selectTypeReset(el);
+            });
             const tabCerrados = document.getElementById('tab-cerrados');
             const tabAbiertos = document.getElementById('tab-abiertos');
             const contentCerrados = document.getElementById('content-cerrados');
@@ -505,5 +522,99 @@
             }
         }
     </script>
+<script>
+  // Prototipo exclusivamente frontend: nunca constituye autorización real del servidor.
+  const PASO1_KEY = 'espaciosChilePublicacionPaso1';
+  let sesionPublicacion = null;
+
+  function avisoPublicacion(mensaje) {
+    const caja = document.getElementById('publicacion-error');
+    caja.textContent = mensaje;
+    caja.classList.remove('hidden');
+    caja.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function recuperarSesionPublicacion() {
+    try {
+      const sesion = JSON.parse(localStorage.getItem('espacioschile_user') || 'null');
+      return sesion && sesion.isLoggedIn ? sesion : null;
+    } catch (_) { return null; }
+  }
+
+  function comprobarAccesoPublicacion() {
+    sesionPublicacion = recuperarSesionPublicacion();
+    if (!sesionPublicacion) {
+      window.location.replace('../auth/login.html?next=publicar');
+      return false;
+    }
+    const rol = String(sesionPublicacion.rol || '').toUpperCase();
+    if (rol === 'ADMIN') {
+      window.location.replace('../admin/moderaciondeespacios.html');
+      return false;
+    }
+    if (rol !== 'CLIENTE' && rol !== 'PROPIETARIO') {
+      window.location.replace('../inicio.html');
+      return false;
+    }
+    document.getElementById('habilitar-propietario').classList.toggle('hidden', rol === 'PROPIETARIO');
+    return true;
+  }
+
+  document.getElementById('activar-propietario').addEventListener('click', () => {
+    if (!comprobarAccesoPublicacion()) return;
+    if (String(sesionPublicacion.rol).toUpperCase() !== 'CLIENTE') return;
+    if (!window.confirm('¿Deseas habilitar las funciones de propietario en esta misma cuenta? Continuarás teniendo acceso a las funciones de cliente.')) return;
+    sesionPublicacion.rol = 'PROPIETARIO';
+    sesionPublicacion.propietarioHabilitado = true;
+    localStorage.setItem('espacioschile_user', JSON.stringify(sesionPublicacion));
+    try {
+      const habilitados = JSON.parse(localStorage.getItem('espacioschile_demo_propietarios') || '{}');
+      habilitados[String(sesionPublicacion.email || '').toLowerCase()] = true;
+      localStorage.setItem('espacioschile_demo_propietarios', JSON.stringify(habilitados));
+    } catch (_) { /* La activación sigue en la sesión actual */ }
+    document.getElementById('habilitar-propietario').classList.add('hidden');
+    document.getElementById('publicacion-error').classList.add('hidden');
+  });
+
+  function continuarPublicacion() {
+    if (!comprobarAccesoPublicacion()) return;
+    if (String(sesionPublicacion.rol).toUpperCase() !== 'PROPIETARIO') {
+      avisoPublicacion('Primero habilita las funciones de propietario para continuar.');
+      return;
+    }
+    const elegido = document.querySelector('.card-selectable.selected');
+    if (!elegido) {
+      avisoPublicacion('Selecciona un tipo de espacio antes de continuar.');
+      return;
+    }
+    const grupo = elegido.closest('#content-abiertos') ? 'abiertos' : 'cerrados';
+    const categoria = elegido.querySelector('h3')?.textContent.trim();
+    const modalidad = document.querySelector('input[name="modalidad"]:checked')?.value;
+    if (!categoria || !modalidad) {
+      avisoPublicacion('Selecciona un tipo de espacio y una modalidad de arriendo.');
+      return;
+    }
+    try {
+      sessionStorage.setItem(PASO1_KEY, JSON.stringify({ grupo, categoria, modalidad, emailPropietario: sesionPublicacion.email }));
+      window.location.href = 'publicarespacio2.html';
+    } catch (_) {
+      avisoPublicacion('No se pudieron conservar tus elecciones para el siguiente paso.');
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    if (!comprobarAccesoPublicacion()) return;
+    try {
+      const guardado = JSON.parse(sessionStorage.getItem(PASO1_KEY) || 'null');
+      if (!guardado || guardado.emailPropietario !== sesionPublicacion.email) return;
+      switchCategoryGroup(guardado.grupo === 'abiertos' ? 'abiertos' : 'cerrados');
+      const panel = document.getElementById('content-' + (guardado.grupo === 'abiertos' ? 'abiertos' : 'cerrados'));
+      const tarjeta = [...panel.querySelectorAll('.card-selectable')].find(el => el.querySelector('h3')?.textContent.trim() === guardado.categoria);
+      if (tarjeta) selectType(tarjeta);
+      const modalidad = [...document.querySelectorAll('input[name="modalidad"]')].find(el => el.value === guardado.modalidad);
+      if (modalidad) modalidad.checked = true;
+    } catch (_) { /* Sin borrador anterior */ }
+  });
+</script>
 <script src="../session-management.js"></script>
 </body></html>

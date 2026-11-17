@@ -113,14 +113,14 @@
 <div class="hidden md:flex items-center space-x-lg flex-1 ml-lg">
 <div class="relative w-full max-w-md">
 <span class="material-symbols-outlined absolute left-sm top-1/2 -translate-y-1/2 text-outline" data-icon="search">search</span>
-<input class="w-full pl-xl pr-sm py-xs border border-outline-variant rounded-lg bg-surface text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary font-body-sm text-body-sm transition-colors" placeholder="Buscar espacios, bodegas..." type="text">
+<input class="w-full pl-xl pr-sm py-xs border border-outline-variant rounded-lg bg-surface text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary font-body-sm text-body-sm transition-colors" placeholder="Buscar espacios, bodegas..." type="search" id="detail-search">
 </div>
 </div>
 <nav class="hidden md:flex items-center space-x-lg">
-<a class="text-on-surface-variant hover:text-primary transition-colors" href="../publicar/publicarespacio.html">Publicar espacio</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors" href="../auth/login.html?next=publicar" data-publish-link>Publicar espacio</a>
 <a class="text-primary border-b-2 border-primary pb-1 hover:text-primary transition-colors" href="buscadorespacios.html">Buscar</a>
-<a class="text-on-surface-variant hover:text-primary transition-colors" href="../auth/login.html">Mi Cuenta</a>
-<a class="bg-primary text-on-primary px-sm py-xs rounded-lg font-label-md text-label-md hover:bg-primary-container transition-colors shadow-sm hover:shadow-md inline-block" href="../publicar/publicarespacio.html">Publicar</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors" href="../auth/login.html" id="account-link">Mi Cuenta</a>
+<a class="bg-primary text-on-primary px-sm py-xs rounded-lg font-label-md text-label-md hover:bg-primary-container transition-colors shadow-sm hover:shadow-md inline-block" href="../auth/login.html?next=publicar" data-publish-link>Publicar</a>
 </nav>
 </div>
 </header>
@@ -130,14 +130,14 @@
 <!-- Image Gallery Bento Grid -->
 <div class="grid grid-cols-4 grid-rows-2 gap-base rounded-xl overflow-hidden h-[400px]">
 <div class="col-span-4 md:col-span-3 row-span-2 relative group cursor-pointer">
-<div id="space-image" class="w-full h-full bg-cover bg-center transition-transform duration-500 group-hover:scale-105" style="background-image: url('https://via.placeholder.com/800x600?text=Cargando+Imagen...');"></div>
+<div id="space-image" class="w-full h-full bg-cover bg-center transition-transform duration-500 group-hover:scale-105" ></div>
 <div class="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors"></div>
 </div>
 <div class="hidden md:block col-span-1 row-span-1 relative group cursor-pointer overflow-hidden">
-<div class="w-full h-full bg-cover bg-center transition-transform duration-500 group-hover:scale-105 bg-surface-variant"></div>
+<div id="secondary-image-1" class="w-full h-full bg-cover bg-center transition-transform duration-500 group-hover:scale-105 bg-surface-variant"></div>
 </div>
 <div class="hidden md:block col-span-1 row-span-1 relative group cursor-pointer overflow-hidden">
-<div class="w-full h-full bg-cover bg-center transition-transform duration-500 group-hover:scale-105 bg-surface-variant"></div>
+<div id="secondary-image-2" class="w-full h-full bg-cover bg-center transition-transform duration-500 group-hover:scale-105 bg-surface-variant"></div>
 </div>
 </div>
 <!-- Header & Badges -->
@@ -145,7 +145,7 @@
 <h1 id="space-title" class="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface">Cargando espacio...</h1>
 <p class="font-body-lg text-body-lg text-on-surface-variant flex items-center gap-xs">
 <span class="material-symbols-outlined text-outline" data-icon="location_on">location_on</span>
-    Ubicación del espacio
+    <span id="space-location">Ubicación del espacio</span>
 </p>
 </div>
 <!-- Detailed Description -->
@@ -158,7 +158,7 @@
 <!-- Amenities -->
 <section class="space-y-md">
 <h2 class="font-title-lg text-title-lg text-on-surface">Características y Amenidades</h2>
-<div class="grid grid-cols-1 md:grid-cols-2 gap-sm font-body-md text-body-md text-on-surface-variant">
+<div id="space-amenities" class="grid grid-cols-1 md:grid-cols-2 gap-sm font-body-md text-body-md text-on-surface-variant">
 <div class="flex items-center gap-sm">
 <span class="material-symbols-outlined text-primary" data-icon="wifi">wifi</span> Conectividad incluida
 </div>
@@ -177,19 +177,33 @@
 </div>
 </div>
 <div class="space-y-sm">
-<label class="block font-label-md text-label-md text-on-surface-variant mb-xs">Fecha de Inicio de Arriendo</label>
+<label for="rental-start" class="block font-label-md text-label-md text-on-surface-variant mb-xs">Fecha de Inicio de Arriendo</label>
 <div class="relative">
 <span class="material-symbols-outlined absolute left-sm top-1/2 -translate-y-1/2 text-outline" data-icon="calendar_month">calendar_month</span>
-<input class="w-full pl-xl pr-sm py-xs border border-outline-variant rounded-lg bg-surface text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary font-body-sm text-body-sm cursor-pointer" type="date">
+<input class="w-full pl-xl pr-sm py-xs border border-outline-variant rounded-lg bg-surface text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary font-body-sm text-body-sm cursor-pointer" type="date" id="rental-start" required>
 </div>
+</div>
+<div class="space-y-sm hidden" id="rental-mode-wrap">
+<label for="rental-mode" class="block font-label-md text-label-md text-on-surface-variant mb-xs">Modalidad solicitada</label>
+<select id="rental-mode" class="w-full px-sm py-xs border border-outline-variant rounded-lg bg-surface text-on-surface focus:ring-primary focus:border-primary font-body-sm text-body-sm">
+<option value="DIA">Por día</option><option value="HORA">Por hora</option><option value="MES">Mensual</option>
+</select>
+<p class="text-xs text-on-surface-variant">En publicaciones flexibles, el precio base es referencial. El propietario deberá confirmar el valor final.</p>
+</div>
+<div class="space-y-sm" id="rental-end-wrap">
+<label for="rental-end" id="rental-end-label" class="block font-label-md text-label-md text-on-surface-variant mb-xs">Fecha de término</label>
+<input id="rental-end" type="date" required class="w-full px-sm py-xs border border-outline-variant rounded-lg bg-surface text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary font-body-sm text-body-sm cursor-pointer">
+<p class="text-xs text-on-surface-variant" id="rental-period-hint">Selecciona el rango que deseas solicitar; la disponibilidad la confirmará el propietario.</p>
 </div>
 <div class="space-y-xs">
-<label class="block font-label-md text-label-md text-on-surface-variant mb-xs">Propósito o uso del espacio</label>
-<textarea rows="3" placeholder="Ej: Oficina para equipo de software, etc." class="w-full px-sm py-xs border border-outline-variant rounded-lg bg-surface text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary font-body-sm text-body-sm transition-colors resize-none"></textarea>
+<label for="rental-purpose" class="block font-label-md text-label-md text-on-surface-variant mb-xs">Propósito o uso del espacio</label>
+<textarea id="rental-purpose" rows="3" placeholder="Ej: Oficina para equipo de software, etc." class="w-full px-sm py-xs border border-outline-variant rounded-lg bg-surface text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary font-body-sm text-body-sm transition-colors resize-none"></textarea>
 </div>
 <button class="w-full bg-primary text-on-primary py-sm rounded-lg font-title-lg text-title-lg text-[16px] hover:bg-primary-container transition-colors shadow-sm flex justify-center items-center" id="reservation-submit" type="button">
     Solicitar Arriendo
 </button>
+<p id="detail-notice" role="status" aria-live="polite" class="text-sm text-on-surface-variant"></p>
+<p id="reservation-feedback" role="alert" aria-live="polite" class="text-sm hidden"></p>
 </div>
 </div>
 </main>
@@ -204,43 +218,241 @@
 </footer>
 
 <script>
-  document.addEventListener('DOMContentLoaded', async () => {
-    // Extraer el ID de la URL
-    const urlParams = new URLSearchParams(window.location.search);
-    const spaceId = urlParams.get('id');
-
-    if (!spaceId) {
-      document.getElementById('space-title').textContent = "Espacio no encontrado";
+  // Fichas demostrativas: mismos IDs y datos del buscador frontend.
+  // NO son publicaciones disponibles ni se envían solicitudes reales.
+  const DEMO_SPACES = {
+    'demo-1': { id:'demo-1', title:'Sala de Reuniones Apoquindo', commune:'Las Condes', region:'Región Metropolitana', category:'Sala de reuniones', pricePerDay:45000, pricingMode:'DIA', surfaceM2:30, description:'Ejemplo visual de una sala de reuniones en Apoquindo para encuentros profesionales. Esta ficha utiliza datos demostrativos.', amenities:['Sala de reuniones','30 m²'] },
+    'demo-2': { id:'demo-2', title:'Bodega Industrial San Bernardo', commune:'San Bernardo', region:'Región Metropolitana', category:'Bodega', pricePerMonth:450000, pricingMode:'MES', surfaceM2:120, description:'Ejemplo visual de una bodega industrial en San Bernardo. La disponibilidad y el arriendo no están habilitados.', amenities:['Bodega','120 m²'] },
+    'demo-3': { id:'demo-3', title:'Depto. Estudio Providencia', commune:'Providencia', region:'Región Metropolitana', category:'Estudio', pricePerDay:120000, pricingMode:'DIA', surfaceM2:45, description:'Ejemplo visual de un departamento tipo estudio en Providencia. Esta ficha no representa una propiedad real publicada.', amenities:['Estudio','45 m²'] },
+    'demo-4': { id:'demo-4', title:'Estudio Fotográfico Centro', commune:'Santiago Centro', region:'Región Metropolitana', category:'Estudio', pricePerHour:35000, pricingMode:'HORA', surfaceM2:55, description:'Ejemplo visual de un estudio fotográfico en Santiago Centro. No se reciben reservas desde esta demostración.', amenities:['Estudio','55 m²'] }
+  };
+  const SUBMISSIONS_KEY = 'espaciosChilePublicacionesPendientes';
+  const localUrls = [];
+  function approvedRecord(spaceId) {
+    try {
+      const list = JSON.parse(localStorage.getItem(SUBMISSIONS_KEY) || '[]');
+      if (!Array.isArray(list)) return null;
+      return list.find(item => item && String(item.id) === String(spaceId) && item.estado === 'APROBADA') || null;
+    } catch (_) { return null; }
+  }
+  function photoDb() {
+    return new Promise((resolve,reject) => {
+      const r = indexedDB.open('EspaciosChileFotosBorrador', 2);
+      r.onupgradeneeded = () => {
+        if (!r.result.objectStoreNames.contains('borradores')) r.result.createObjectStore('borradores');
+        if (!r.result.objectStoreNames.contains('envios')) r.result.createObjectStore('envios');
+      };
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    });
+  }
+  function loadPhotos(db, key) {
+    return new Promise((resolve,reject) => {
+      const r = db.transaction('envios','readonly').objectStore('envios').get(key);
+      r.onsuccess = () => resolve(Array.isArray(r.result) ? r.result : []);
+      r.onerror = () => reject(r.error);
+    });
+  }
+  window.addEventListener('pagehide', () => localUrls.forEach(url => URL.revokeObjectURL(url)));
+  const amenityLabels = {wifi:'Wifi de alta velocidad',climate:'Climatización',security:'Seguridad 24/7',parking:'Estacionamiento',accessibility:'Accesibilidad universal',elevator:'Ascensor',meeting_room:'Sala de reuniones',generator:'Generador eléctrico'};
+  async function approvedSpace(item) {
+    const images = [];
+    try {
+      const db = await photoDb();
+      const files = await loadPhotos(db, item.id);
+      files.filter(f => f instanceof Blob).forEach((f,index) => {
+        const uri = URL.createObjectURL(f); localUrls.push(uri);
+        images.push({imageUrl:uri,isCover:index===0});
+      });
+      db.close();
+    } catch(err) { console.warn('No se pudieron recuperar las fotos de la publicación:',err); }
+    const mode = ({hora:'HORA',dia:'DIA',mes:'MES',todas:'FLEXIBLE'})[String(item.modalidad || '').toLowerCase()] || 'FLEXIBLE';
+    return {id:item.id,title:item.titulo,description:item.descripcion,commune:item.comuna,region:item.region,
+      category:item.categoria,surfaceM2:item.superficie,price:Number(item.precio),pricingMode:mode,
+      images,amenities:(item.amenities||[]).map(x=>amenityLabels[x]||x),isApprovedLocal:true};
+  }
+  const $ = id => document.getElementById(id);
+  const safeText = val => String(val ?? '');
+  const params = new URLSearchParams(location.search);
+  const id = params.get('id');
+  const backendMode = params.get('fuente') === 'backend';
+  let currentSpace = null;
+  let isDemo = !backendMode;
+  let sesion = null;
+  try { sesion = JSON.parse(localStorage.getItem('espacioschile_user') || 'null'); } catch (_) {}
+  if (!sesion?.isLoggedIn) sesion = null;
+  const rol = String(sesion?.rol || '').toUpperCase();
+  const accountDest = !sesion ? '../auth/login.html' : rol === 'ADMIN' ? '../admin/moderaciondeespacios.html' : rol === 'PROPIETARIO' ? '../propietario/dashboardpropietario.html' : '../cliente/mi-actividad.html';
+  $('account-link').href = accountDest;
+  $('account-link').textContent = sesion ? 'Mi Actividad / Panel' : 'Iniciar sesión';
+  document.querySelectorAll('[data-publish-link]').forEach(a => a.href = sesion ? '../publicar/publicarespacio.html' : '../auth/login.html?next=publicar');
+  $('detail-search').addEventListener('keydown', e => {
+    if (e.key === 'Enter') location.href = 'buscadorespacios.html?q=' + encodeURIComponent(e.target.value.trim());
+  });
+  // Solicitudes guardadas solo en el navegador; no constituyen reservas confirmadas.
+  const REQUESTS_KEY = 'espaciosChileSolicitudesArriendo';
+  const PUBLISHED_KEY = 'espaciosChilePublicacionesPendientes';
+  const todayLocal = new Date();
+  const todayStr = `${todayLocal.getFullYear()}-${String(todayLocal.getMonth()+1).padStart(2,'0')}-${String(todayLocal.getDate()).padStart(2,'0')}`;
+  const dateField = $('rental-start');
+  const endField = $('rental-end');
+  const feedback = $('reservation-feedback');
+  const submit = $('reservation-submit');
+  dateField.min = todayStr;
+  endField.min = todayStr;
+  const money = value => '$' + new Intl.NumberFormat('es-CL').format(Number(value) || 0);
+  const readList = key => {
+    try { const data = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(data) ? data : []; }
+    catch { return []; }
+  };
+  const normalizeEmail = value => String(value || '').trim().toLowerCase();
+  const getMode = () => {
+    const mode = String(currentSpace?.pricingMode || '').toUpperCase();
+    return mode === 'FLEXIBLE' ? $('rental-mode').value : mode;
+  };
+  const feedbackText = (message, error = true) => {
+    feedback.classList.remove('hidden');
+    feedback.className = 'text-sm rounded-lg p-3 ' + (error ? 'bg-red-50 text-red-800 border border-red-200' : 'bg-green-50 text-green-900 border border-green-200');
+    feedback.textContent = message;
+  };
+  function configureDates() {
+    const mode = getMode();
+    const hourly = mode === 'HORA';
+    dateField.type = hourly ? 'datetime-local' : 'date';
+    endField.type = hourly ? 'datetime-local' : 'date';
+    dateField.value = '';
+    endField.value = '';
+    const now = new Date();
+    const localDateTime = `${todayStr}T${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+    dateField.min = hourly ? localDateTime : todayStr;
+    endField.min = hourly ? localDateTime : todayStr;
+    const label = document.querySelector('label[for="rental-start"]');
+    label.textContent = hourly ? 'Inicio (fecha y hora)' : 'Fecha de inicio de arriendo';
+    $('rental-end-label').textContent = hourly ? 'Término (fecha y hora)' : 'Fecha de término de arriendo';
+    $('rental-period-hint').textContent = hourly
+      ? 'El término debe ser posterior al inicio. El propietario confirmará la disponibilidad.'
+      : mode === 'MES' ? 'Selecciona el período mensual solicitado. Las condiciones definitivas se acuerdan con el propietario.'
+      : 'Elige un rango de fechas; la disponibilidad debe confirmarla el propietario.';
+    feedback.classList.add('hidden');
+  }
+  $('rental-mode').addEventListener('change', configureDates);
+  dateField.addEventListener('change', () => {
+    endField.min = dateField.value || dateField.min;
+    if (endField.value && endField.value < endField.min) endField.value = '';
+  });
+  function render(space) {
+    currentSpace = space;
+    document.title = safeText(space.title) + ' - EspaciosChile';
+    $('space-title').textContent = safeText(space.title);
+    $('space-location').textContent = [space.commune,space.region].filter(Boolean).join(', ') || 'Ubicación no informada';
+    $('space-description').textContent = safeText(space.description || 'Sin descripción disponible.');
+    const price = Number(space.pricePerDay || space.pricePerHour || space.pricePerMonth || space.price || 0);
+    const mode = ({DIA:'día',HORA:'hora',MES:'mes',FLEXIBLE:'modalidad flexible'})[String(space.pricingMode || '').toUpperCase()] || 'período';
+    $('space-price').textContent = money(price) + ' / ' + mode;
+    const image = space.images?.find(im => im.isCover)?.imageUrl || space.images?.[0]?.imageUrl;
+    if (image && (/^https?:\/\//i.test(image) || /^blob:/i.test(image))) $('space-image').style.backgroundImage = `url(${JSON.stringify(image)})`;
+    else { $('space-image').style.backgroundImage = 'none'; $('space-image').classList.add('bg-surface-container-highest'); $('space-image').innerHTML = '<span class="material-symbols-outlined text-primary text-7xl absolute inset-0 flex items-center justify-center">domain</span>'; }
+    for (const [index, el] of [$('secondary-image-1'),$('secondary-image-2')].entries()) {
+      const secondary = space.images?.filter(im => im.imageUrl && im.imageUrl !== image)?.[index]?.imageUrl;
+      if (secondary && (/^https?:\/\//i.test(secondary) || /^blob:/i.test(secondary))) el.style.backgroundImage = `url(${JSON.stringify(secondary)})`;
+    }
+    const amenities = Array.isArray(space.amenities) ? space.amenities : [];
+    const shown = amenities.length ? amenities : [space.category, space.surfaceM2 ? `${space.surfaceM2} m²` : null].filter(Boolean);
+    $('space-amenities').replaceChildren();
+    shown.forEach(label => { const item = document.createElement('div'); item.className = 'flex items-center gap-sm'; const icon = document.createElement('span'); icon.className='material-symbols-outlined text-primary'; icon.textContent='check_circle'; item.append(icon,document.createTextNode(safeText(typeof label === 'string' ? label : label.name || 'Característica'))); $('space-amenities').appendChild(item); });
+    $('rental-mode-wrap').classList.toggle('hidden', String(space.pricingMode).toUpperCase() !== 'FLEXIBLE');
+    configureDates();
+    const eligible = Boolean(space.isApprovedLocal);
+    $('detail-notice').textContent = eligible
+      ? 'Publicación aprobada en este navegador. Puedes enviar una solicitud demostrativa; el propietario deberá responder. No se realiza ningún cobro ni reserva confirmada.'
+      : isDemo ? 'Ficha de ejemplo: no acepta solicitudes de arriendo.'
+      : 'Ficha obtenida del backend: las solicitudes de este modo aún no están conectadas.';
+    submit.textContent = eligible ? 'Enviar solicitud de arriendo' : 'Solicitar Arriendo (no disponible)';
+    submit.disabled = !eligible;
+    submit.classList.toggle('opacity-50',!eligible);
+    submit.classList.toggle('cursor-not-allowed',!eligible);
+  }
+  function errorState(message) {
+    $('space-title').textContent = message;
+    $('space-description').textContent = 'Vuelve al buscador para seleccionar otro espacio.';
+    $('space-price').textContent = 'No disponible';
+    submit.disabled = true;
+    submit.classList.add('opacity-50','cursor-not-allowed');
+    $('detail-notice').textContent = 'No se pudo abrir una ficha válida.';
+  }
+  async function load() {
+    if (!id) { errorState('No se seleccionó ningún espacio'); return; }
+    if (!backendMode) {
+      if (Object.prototype.hasOwnProperty.call(DEMO_SPACES,id)) { render(DEMO_SPACES[id]); return; }
+      const approved = approvedRecord(id);
+      if (!approved) { errorState('Espacio no encontrado o no aprobado'); return; }
+      render(await approvedSpace(approved)); return;
+    }
+    try {
+      const response = await fetch(`http://localhost:3000/spaces/${encodeURIComponent(id)}`);
+      if (!response.ok) throw new Error('No disponible');
+      render(await response.json());
+    } catch (error) { console.error('No fue posible cargar el espacio:',error); errorState('Error al cargar la información'); }
+  }
+  submit.addEventListener('click', () => {
+    if (!currentSpace?.isApprovedLocal) { feedbackText('Este espacio no acepta solicitudes en el prototipo.'); return; }
+    if (!sesion) {
+      // La URL vuelve al catálogo con el login existente. El detalle se puede abrir de nuevo.
+      sessionStorage.setItem('espaciosChileDetallePendiente', location.pathname + location.search);
+      location.href = '../auth/login.html?next=buscar';
       return;
     }
-
+    if (rol === 'ADMIN') { feedbackText('Una cuenta ADMIN no puede solicitar arriendos.'); return; }
+    const emailCliente = normalizeEmail(sesion.email);
+    const records = readList(PUBLISHED_KEY);
+    const publication = records.find(item => String(item.id) === String(currentSpace.id) && item.estado === 'APROBADA');
+    if (!publication) { feedbackText('La publicación ya no está aprobada o no está disponible. Recarga la página.'); return; }
+    const emailPropietario = normalizeEmail(publication.emailPropietario);
+    if (!emailCliente || !emailPropietario) { feedbackText('Faltan datos de las cuentas para registrar la solicitud.'); return; }
+    if (emailCliente === emailPropietario) { feedbackText('No puedes solicitar el arriendo de tu propio espacio.'); return; }
+    const mode = getMode();
+    const from = dateField.value;
+    const to = endField.value;
+    const purpose = $('rental-purpose').value.trim();
+    if (!from || !to) { feedbackText('Selecciona la fecha de inicio y la de término.'); (!from ? dateField : endField).focus(); return; }
+    const now = new Date();
+    const parsedFrom = new Date(mode === 'HORA' ? from : from+'T00:00:00');
+    const parsedTo = new Date(mode === 'HORA' ? to : to+'T00:00:00');
+    if (!Number.isFinite(parsedFrom.getTime()) || !Number.isFinite(parsedTo.getTime())) { feedbackText('Las fechas indicadas no son válidas.'); return; }
+    if (mode === 'HORA' ? parsedFrom <= now || parsedTo <= parsedFrom : from < todayStr || to < from) {
+      feedbackText(mode === 'HORA' ? 'El inicio debe ser futuro y el término posterior al inicio.' : 'Selecciona un inicio desde hoy y un término igual o posterior.');
+      return;
+    }
+    if (purpose.length < 10) { feedbackText('Describe el propósito del arriendo con al menos 10 caracteres.'); $('rental-purpose').focus(); return; }
+    const requests = readList(REQUESTS_KEY);
+    const duplicate = requests.some(item => String(item.publicacionId) === String(publication.id)
+      && normalizeEmail(item.emailCliente) === emailCliente && item.fechaInicio === from && item.fechaTermino === to
+      && !['RECHAZADA','CANCELADA'].includes(item.estado));
+    if (duplicate) { feedbackText('Ya tienes una solicitud para este mismo espacio y período. Revisa Mi Actividad.'); return; }
+    const code = 'SOL-' + Date.now() + '-' + Math.random().toString(36).slice(2,7).toUpperCase();
+    const request = {
+      id: code, publicacionId: publication.id, tituloEspacio: publication.titulo,
+      emailCliente, emailPropietario, fechaInicio: from, fechaTermino: to,
+      modalidad: mode, proposito: purpose, precioBase: Number(publication.precio),
+      estado: 'PENDIENTE_APROBACION', fechaSolicitud: new Date().toISOString(),
+      origen: 'DEMO_FRONTEND'
+    };
     try {
-      // Obtener los datos desde el backend usando fetch
-      const response = await fetch(`http://localhost:3000/spaces/${spaceId}`);
-      if (!response.ok) throw new Error('Espacio no encontrado');
-      
-      const space = await response.json();
-      
-      // Actualizar imagen principal (aplicada como background-image en el div)
-      const coverImage = space.images?.find(img => img.isCover)?.imageUrl;
-      if (coverImage) {
-        document.getElementById('space-image').style.backgroundImage = `url('${coverImage}')`;
-      }
-      
-      // Actualizar título y descripción
-      document.getElementById('space-title').textContent = space.title;
-      document.getElementById('space-description').innerHTML = `<p>${space.description}</p>`;
-      
-      // Actualizar precio formateado
-      const price = space.pricePerDay || space.pricePerHour || space.pricePerMonth || 0;
-      const formattedPrice = new Intl.NumberFormat('es-CL').format(price);
-      document.getElementById('space-price').innerHTML = `$${formattedPrice} <span class="font-body-sm text-body-sm font-normal text-on-surface-variant">/ ${space.pricingMode.toLowerCase()}</span>`;
-      
+      localStorage.setItem(REQUESTS_KEY,JSON.stringify([...requests,request]));
+      feedbackText(`¡Solicitud registrada! Código ${code}. Estado: pendiente de aprobación del propietario. No se ha confirmado una reserva ni realizado un pago.`,false);
+      submit.disabled = true;
+      submit.classList.add('opacity-50','cursor-not-allowed');
+      const activity = document.createElement('a');
+      activity.href = '../cliente/mi-actividad.html';
+      activity.className = 'block text-center underline text-primary font-semibold mt-2';
+      activity.textContent = 'Ir a Mi Actividad';
+      feedback.append(activity);
     } catch (error) {
-      console.error('Error al cargar el detalle:', error);
-      document.getElementById('space-title').textContent = "Error al cargar la información";
+      console.error('No se pudo guardar la solicitud local:',error);
+      feedbackText('No fue posible guardar la solicitud en este navegador. Revisa el almacenamiento disponible.');
     }
   });
+  load();
 </script>
-<script src="../session-management.js"></script>
+
 </body></html>

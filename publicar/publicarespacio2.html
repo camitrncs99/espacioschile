@@ -161,31 +161,31 @@
 <div class="w-full max-w-3xl mx-auto bg-surface-container-lowest rounded-xl border border-outline-variant shadow-sm p-md md:p-lg">
 <h1 class="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg text-primary mb-2">Detalles del Espacio</h1>
 <p class="font-body-md text-body-md text-on-surface-variant mb-xl">Proporciona información clara y atractiva para que los interesados encuentren rápidamente lo que necesitan.</p>
-<form class="space-y-xl">
+<form id="form-publicacion-paso2" class="space-y-xl">
 <!-- Basic Info Section -->
 <section class="space-y-md">
 <h2 class="font-title-lg text-title-lg text-on-surface border-b border-outline-variant pb-xs">Información General</h2>
 <div>
 <label class="block font-label-md text-label-md text-on-surface mb-xs" for="titulo">Título del Anuncio</label>
-<input class="w-full bg-background border border-outline-variant rounded-lg px-sm py-3 text-on-surface focus:ring-2 focus:ring-primary focus:border-primary focus:outline-none transition-shadow font-body-md" id="titulo" placeholder="Ej: Amplia Bodega en Centro Logístico Quilicura" type="text">
+<input class="w-full bg-background border border-outline-variant rounded-lg px-sm py-3 text-on-surface focus:ring-2 focus:ring-primary focus:border-primary focus:outline-none transition-shadow font-body-md" id="titulo" name="titulo" required minlength="8" maxlength="120" placeholder="Ej: Amplia Bodega en Centro Logístico Quilicura" type="text">
 <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Destaca la característica principal y la ubicación.</p>
 </div>
 <div>
 <label class="block font-label-md text-label-md text-on-surface mb-xs" for="descripcion">Descripción Detallada</label>
-<textarea class="w-full bg-background border border-outline-variant rounded-lg px-sm py-3 text-on-surface focus:ring-2 focus:ring-primary focus:border-primary focus:outline-none transition-shadow font-body-md resize-y" id="descripcion" placeholder="Describe las características de acceso, seguridad, dimensiones exactas y cualquier ventaja adicional del espacio..." rows="5"></textarea>
+<textarea class="w-full bg-background border border-outline-variant rounded-lg px-sm py-3 text-on-surface focus:ring-2 focus:ring-primary focus:border-primary focus:outline-none transition-shadow font-body-md resize-y" id="descripcion" name="descripcion" required minlength="30" maxlength="3000" placeholder="Describe las características de acceso, seguridad, dimensiones exactas y cualquier ventaja adicional del espacio..." rows="5"></textarea>
 </div>
 <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
 <div>
-<label class="block font-label-md text-label-md text-on-surface mb-xs" for="precio">Precio Base Mensual (CLP)</label>
+<label class="block font-label-md text-label-md text-on-surface mb-xs" for="precio"><span id="precio-label">Precio Base Mensual (CLP)</span></label>
 <div class="relative">
 <span class="absolute left-sm top-1/2 -translate-y-1/2 text-on-surface-variant font-mono-price text-mono-price">$</span>
-<input class="w-full bg-background border border-outline-variant rounded-lg pl-10 pr-sm py-3 text-on-surface focus:ring-2 focus:ring-primary focus:border-primary focus:outline-none transition-shadow font-mono-price text-mono-price" id="precio" placeholder="500.000" type="number">
+<input class="w-full bg-background border border-outline-variant rounded-lg pl-10 pr-sm py-3 text-on-surface focus:ring-2 focus:ring-primary focus:border-primary focus:outline-none transition-shadow font-mono-price text-mono-price" id="precio" name="precio" placeholder="500000" type="number" required min="1" step="1">
 </div>
 </div>
 <div>
 <label class="block font-label-md text-label-md text-on-surface mb-xs" for="superficie">Superficie Total</label>
 <div class="relative">
-<input class="w-full bg-background border border-outline-variant rounded-lg px-sm py-3 text-on-surface focus:ring-2 focus:ring-primary focus:border-primary focus:outline-none transition-shadow font-body-md" id="superficie" placeholder="150" type="number">
+<input class="w-full bg-background border border-outline-variant rounded-lg px-sm py-3 text-on-surface focus:ring-2 focus:ring-primary focus:border-primary focus:outline-none transition-shadow font-body-md" id="superficie" name="superficie" placeholder="150" type="number" required min="0.1" step="0.1">
 <span class="absolute right-sm top-1/2 -translate-y-1/2 text-on-surface-variant font-body-md">m²</span>
 </div>
 </div>
@@ -199,7 +199,7 @@
     </div>
     
     <!-- Input oculto para cargar archivos -->
-    <input type="file" id="file-input" multiple accept="image/jpeg, image/png" class="hidden">
+    <input type="file" id="file-input" multiple accept="image/jpeg,image/png" class="hidden">
     
     <!-- Zona de Drag & Drop -->
     <div id="drop-zone" class="border-2 border-dashed border-outline rounded-xl bg-surface-container-low p-xl flex flex-col items-center justify-center text-center cursor-pointer hover:bg-surface-container-high hover:border-primary transition-colors group">
@@ -217,22 +217,7 @@
         <!-- Las miniaturas se inyectarán aquí vía JavaScript -->
     </div>
 </section>
-<!-- Placeholder for uploaded thumbnails -->
-<div class="grid grid-cols-2 md:grid-cols-4 gap-sm mt-sm">
-<!-- Thumb 1 -->
-<div class="relative rounded-lg overflow-hidden border border-outline-variant aspect-square bg-surface-container-high group">
-<div class="bg-cover bg-center w-full h-full opacity-80 group-hover:opacity-100 transition-opacity" data-alt="A clean, brightly lit interior of a modern industrial warehouse space in Chile, high ceilings, polished concrete floors, daylight streaming in through high windows, minimal and professional aesthetic, modern corporate realism." style="background-image: url(&quot;https://lh3.googleusercontent.com/aida-public/AB6AXuCuY5VG68VDRmz8Ut0NV42m3C22XX9GXPGESL3amafR2dDPoasGPiL_KBWQnMXQBWqZB3NXR3aBRbkVeBliTZoCtYazNX4NwFWf8z04LFE_BtxwKQw2dj2PK1-P5NEA9vPCXgPokvicnHWEenDKVCGLRb-HdsHQkexOzm5jULLn_0vTE28Dzs6v9ONLolgPYT_xg0ygyp5nw1pGe4R5PMRjnpfSV-eR3xVSJezsdcPZMtjvyeEnxOLP&quot;);"></div>
-<button class="absolute top-2 right-2 w-8 h-8 bg-surface/80 rounded-full flex items-center justify-center text-error hover:bg-error hover:text-on-error transition-colors backdrop-blur-sm" type="button">
-<span class="material-symbols-outlined text-sm">delete</span>
-</button>
-<div class="absolute bottom-0 left-0 w-full bg-primary/80 backdrop-blur-sm text-on-primary font-label-md text-label-md py-1 text-center">Portada</div>
-</div>
-<!-- Thumb 2 (Empty slot) -->
-<div class="rounded-lg border border-dashed border-outline-variant aspect-square bg-surface flex items-center justify-center text-on-surface-variant">
-<span class="material-symbols-outlined">add_photo_alternate</span>
-</div>
-</div>
-</section>
+<p id="fotos-estado" class="font-body-sm text-on-surface-variant" aria-live="polite">Aún no has agregado fotos reales. Se requieren al menos 3.</p>
 <!-- Location Section -->
 <section class="space-y-md">
 <h2 class="font-title-lg text-title-lg text-on-surface border-b border-outline-variant pb-xs">Ubicación</h2>
@@ -240,9 +225,10 @@
 <div>
 <label class="block font-label-md text-label-md text-on-surface mb-xs" for="region">Región</label>
 <div class="relative">
-<select class="w-full bg-background border border-outline-variant rounded-lg px-sm py-3 text-on-surface focus:ring-2 focus:ring-primary focus:border-primary focus:outline-none transition-shadow font-body-md appearance-none" id="region">
-<option>Región Metropolitana</option>
-<option>Valparaíso</option>
+<select class="w-full bg-background border border-outline-variant rounded-lg px-sm py-3 text-on-surface focus:ring-2 focus:ring-primary focus:border-primary focus:outline-none transition-shadow font-body-md appearance-none" id="region" name="region" required>
+<option value="">Selecciona región</option>
+<option value="Región Metropolitana">Región Metropolitana</option>
+<option value="Valparaíso">Valparaíso</option>
 </select>
 <span class="material-symbols-outlined absolute right-sm top-1/2 -translate-y-1/2 pointer-events-none text-on-surface-variant">expand_more</span>
 </div>
@@ -250,10 +236,8 @@
 <div>
 <label class="block font-label-md text-label-md text-on-surface mb-xs" for="comuna">Comuna</label>
 <div class="relative">
-<select class="w-full bg-background border border-outline-variant rounded-lg px-sm py-3 text-on-surface focus:ring-2 focus:ring-primary focus:border-primary focus:outline-none transition-shadow font-body-md appearance-none" id="comuna">
-<option>Quilicura</option>
-<option>Pudahuel</option>
-<option>Santiago Centro</option>
+<select class="w-full bg-background border border-outline-variant rounded-lg px-sm py-3 text-on-surface focus:ring-2 focus:ring-primary focus:border-primary focus:outline-none transition-shadow font-body-md appearance-none" id="comuna" name="comuna" required>
+<option value="">Selecciona una comuna</option>
 </select>
 <span class="material-symbols-outlined absolute right-sm top-1/2 -translate-y-1/2 pointer-events-none text-on-surface-variant">expand_more</span>
 </div>
@@ -261,60 +245,23 @@
 </div>
 <div>
 <label class="block font-label-md text-label-md text-on-surface mb-xs" for="direccion">Dirección Exacta</label>
-<input class="w-full bg-background border border-outline-variant rounded-lg px-sm py-3 text-on-surface focus:ring-2 focus:ring-primary focus:border-primary focus:outline-none transition-shadow font-body-md" id="direccion" placeholder="Av. Américo Vespucio 1234" type="text">
+<input class="w-full bg-background border border-outline-variant rounded-lg px-sm py-3 text-on-surface focus:ring-2 focus:ring-primary focus:border-primary focus:outline-none transition-shadow font-body-md" id="direccion" name="direccion" required minlength="5" placeholder="Av. Américo Vespucio 1234" type="text">
 </div>
-<!-- Interactive Map Placeholder -->
+<!-- Mapa solo referencial: no simula ubicación geocodificada -->
 <div class="w-full h-64 bg-surface-container-high rounded-lg border border-outline-variant overflow-hidden relative">
-<img class="w-full h-full object-cover" data-alt="A stylized interactive map interface showing a pinpoint in Santiago Chile, clean minimal design, light gray roads, soft blue water bodies, high contrast red location marker, professional dashboard style mapping." data-location="Santiago, Chile" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDz39KGdb1w4fDRRLA6U68gEJo6aqlEDrTAo30vKqDzuyMM2J24btZzYJE_8gFWuNbT_IOf8qWSLZrhQvNqDNsRaDQImrYsAnLZ6bTlb31Oc44AsN-qADJCgGTLBryauc1h7T-QPQbBuUGEyTriaOO-03rjm55tJNhGHSgtr7vQt2i9KH-Ur-4W5ClkzAwN0IH-luAWKtMfbdzEuedrnFgf-nNGUUXKn09GLr_TbXlH1rupumRAeolH">
-<div class="absolute bottom-sm right-sm flex flex-col gap-base">
-<button class="w-10 h-10 bg-surface rounded shadow flex items-center justify-center text-on-surface hover:text-primary transition-colors" type="button">
-<span class="material-symbols-outlined">add</span>
-</button>
-<button class="w-10 h-10 bg-surface rounded shadow flex items-center justify-center text-on-surface hover:text-primary transition-colors" type="button">
-<span class="material-symbols-outlined">remove</span>
-</button>
-</div>
+  <img class="w-full h-full object-cover" alt="Imagen ilustrativa de un mapa; no muestra la ubicación ingresada" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDz39KGdb1w4fDRRLA6U68gEJo6aqlEDrTAo30vKqDzuyMM2J24btZzYJE_8gFWuNbT_IOf8qWSLZrhQvNqDNsRaDQImrYsAnLZ6bTlb31Oc44AsN-qADJCgGTLBryauc1h7T-QPQbBuUGEyTriaOO-03rjm55tJNhGHSgtr7vQt2i9KH-Ur-4W5ClkzAwN0IH-luAWKtMfbdzEuedrnFgf-nNGUUXKn09GLr_TbXlH1rupumRAeolH">
+  <span class="absolute bottom-3 left-3 bg-white/95 text-primary text-xs rounded-lg px-3 py-2 shadow">Mapa referencial · Integración de ubicación pendiente</span>
 </div>
 </section>
 <!-- Actions -->
 <div class="flex flex-col-reverse md:flex-row justify-between items-center pt-lg border-t border-outline-variant mt-xl gap-sm">
 <a class="w-full md:w-auto px-lg py-3 rounded-lg font-label-md text-label-md border border-outline text-on-surface hover:bg-surface-container-high transition-colors text-center" href="publicarespacio.html">Volver al Paso 1</a>
-<button class="w-full md:w-auto px-xl py-3 rounded-lg font-label-md text-label-md bg-secondary text-on-secondary shadow-sm hover:shadow-[0px_4px_12px_rgba(0,109,54,0.15)] transition-shadow text-center" type="submit">Guardar y Continuar</button>
+<button id="continuar-paso2" class="w-full md:w-auto px-xl py-3 rounded-lg font-label-md text-label-md bg-secondary text-on-secondary shadow-sm hover:shadow-[0px_4px_12px_rgba(0,109,54,0.15)] transition-shadow text-center" type="submit">Guardar y Continuar</button>
 </div>
 </form>
+<div id="mensaje-paso2" class="hidden mt-4 p-3 border border-red-300 bg-red-50 text-red-900 rounded-lg text-sm" role="alert" aria-live="polite"></div>
 </div>
 </main>
-<script>
-        const publicationForm = document.querySelector('form');
-
-        publicationForm.addEventListener('submit', (event) => {
-                event.preventDefault();
-
-                const publicationData = {};
-                publicationForm.querySelectorAll('input, textarea, select').forEach((field) => {
-                        if (!field.name && !field.id) {
-                                return;
-                        }
-
-                        if ((field.type === 'checkbox' || field.type === 'radio') && !field.checked) {
-                                return;
-                        }
-
-                        if (field.type === 'file') {
-                                return;
-                        }
-
-                        publicationData[field.name || field.id] = field.value;
-                });
-
-                try {
-                        sessionStorage.setItem('espaciosChilePublicacionPaso2', JSON.stringify(publicationData));
-                        window.location.href = 'publicarespaciocaracteristicas.html';
-                } catch (error) {
-                        alert('No se pudieron guardar los datos de esta etapa. Inténtalo nuevamente.');
-                }
-        });
-</script>
 <!-- Footer -->
 <footer class="bg-primary dark:bg-primary-container w-full mt-xl flex flex-col md:flex-row justify-between items-center px-margin-mobile md:px-margin-desktop py-lg max-w-max-width mx-auto">
 <div class="flex flex-col md:flex-row items-center gap-md">
@@ -332,101 +279,239 @@
 
 <script src="../session-management.js"></script>
 <script>
-    const dropZone = document.getElementById('drop-zone');
-    const fileInput = document.getElementById('file-input');
-    const browseBtn = document.getElementById('browse-btn');
-    const previewContainer = document.getElementById('preview-container');
-    let uploadedFiles = [];
+(() => {
+  'use strict';
+  // Modo prototipo. Los permisos y datos deben comprobarse también en backend.
+  const PASO1 = 'espaciosChilePublicacionPaso1';
+  const PASO2 = 'espaciosChilePublicacionPaso2';
+  const form = document.getElementById('form-publicacion-paso2');
+  const fileInput = document.getElementById('file-input');
+  const dropZone = document.getElementById('drop-zone');
+  const preview = document.getElementById('preview-container');
+  const status = document.getElementById('fotos-estado');
+  const message = document.getElementById('mensaje-paso2');
+  const region = document.getElementById('region');
+  const comuna = document.getElementById('comuna');
+  const maxBytes = 5 * 1024 * 1024;
+  const comunas = {
+    'Región Metropolitana': ['Quilicura', 'Pudahuel', 'Santiago', 'Providencia', 'Las Condes', 'Maipú', 'San Bernardo', 'Ñuñoa'],
+    'Valparaíso': ['Valparaíso', 'Viña del Mar', 'Quilpué', 'Villa Alemana', 'Concón']
+  };
+  let photos = [];
+  let owner = '';
+  let step1 = null;
+  let db = null;
+  let busy = false;
 
-    // 1. Abrir selector de archivos al hacer clic en el botón o la zona
-    browseBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        fileInput.click();
+  function readJson(storage, key) {
+    try { return JSON.parse(storage.getItem(key) || 'null'); }
+    catch { return null; }
+  }
+  function fail(text) {
+    message.textContent = text;
+    message.classList.remove('hidden');
+    message.scrollIntoView({block:'center', behavior:'smooth'});
+  }
+  function clearFail() {
+    message.textContent = '';
+    message.classList.add('hidden');
+  }
+  function checkAccess() {
+    const user = readJson(localStorage, 'espacioschile_user');
+    if (!user || !user.isLoggedIn) {
+      location.replace('../auth/login.html?next=publicar');
+      return false;
+    }
+    if (String(user.rol || '').toUpperCase() === 'ADMIN') {
+      location.replace('../admin/moderaciondeespacios.html');
+      return false;
+    }
+    if (String(user.rol || '').toUpperCase() !== 'PROPIETARIO') {
+      location.replace('publicarespacio.html');
+      return false;
+    }
+    owner = String(user.email || '').trim().toLowerCase();
+    step1 = readJson(sessionStorage, PASO1);
+    if (!owner || !step1 || String(step1.emailPropietario || '').toLowerCase() !== owner || !step1.categoria || !step1.modalidad) {
+      location.replace('publicarespacio.html');
+      return false;
+    }
+    return true;
+  }
+  function setPriceLabel() {
+    const text = {
+      hora:'Precio Base por Hora / Evento (CLP)',
+      dia:'Precio Base por Día (CLP)',
+      mes:'Precio Base Mensual (CLP)',
+      todas:'Precio Base de Referencia (CLP)'
+    };
+    document.getElementById('precio-label').textContent =
+      text[step1.modalidad] || 'Precio Base (CLP)';
+    if (step1.modalidad === 'todas') {
+      const p = document.createElement('p');
+      p.className = 'text-xs text-on-surface-variant mt-1';
+      p.textContent = 'Las tarifas por modalidad se definirán al configurar los precios completos.';
+      document.getElementById('precio').closest('.relative').after(p);
+    }
+  }
+  function populateComunas(selected='') {
+    comuna.replaceChildren(new Option('Selecciona una comuna', ''));
+    for (const place of (comunas[region.value] || [])) comuna.add(new Option(place,place));
+    if (selected && [...comuna.options].some(o => o.value === selected)) comuna.value = selected;
+  }
+  function saveFields() {
+    if (!owner) return;
+    const fields = {};
+    for (const id of ['titulo','descripcion','precio','superficie','region','comuna','direccion']) {
+      fields[id] = document.getElementById(id).value;
+    }
+    sessionStorage.setItem(PASO2, JSON.stringify({emailPropietario:owner, ...fields, photoCount:photos.length}));
+  }
+  function loadFields() {
+    const data = readJson(sessionStorage, PASO2);
+    if (!data || String(data.emailPropietario || '').toLowerCase() !== owner) return;
+    for (const id of ['titulo','descripcion','precio','superficie','region','direccion']) {
+      if (typeof data[id] === 'string') document.getElementById(id).value = data[id];
+    }
+    populateComunas(data.comuna || '');
+  }
+
+  // IndexedDB guarda imágenes como archivos binarios, evitando límites de sessionStorage.
+  function openPhotosDb() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) { reject(new Error('IndexedDB no disponible')); return; }
+      const request = indexedDB.open('EspaciosChileFotosBorrador', 1);
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains('borradores')) request.result.createObjectStore('borradores');
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
     });
-    
-    dropZone.addEventListener('click', () => {
-        fileInput.click();
+  }
+  function dbGet() {
+    return new Promise((resolve,reject) => {
+      const req = db.transaction('borradores','readonly').objectStore('borradores').get(owner);
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
     });
-
-    // 2. Efectos visuales de Drag & Drop
-    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-        dropZone.addEventListener(eventName, preventDefaults, false);
+  }
+  function dbPut() {
+    return new Promise((resolve,reject) => {
+      const req = db.transaction('borradores','readwrite').objectStore('borradores').put(photos,owner);
+      req.onsuccess = () => resolve();
+      req.onerror = () => reject(req.error);
     });
-
-    function preventDefaults(e) {
-        e.preventDefault();
-        e.stopPropagation();
+  }
+  function drawPhotos() {
+    preview.replaceChildren();
+    const urls = [];
+    for (let i=0;i<photos.length;i++) {
+      const file = photos[i];
+      const card = document.createElement('div');
+      card.className = 'relative rounded-lg overflow-hidden border border-outline-variant aspect-square bg-surface-container-high group';
+      const image = document.createElement('img');
+      image.className = 'w-full h-full object-cover';
+      const url = URL.createObjectURL(file);
+      urls.push(url);
+      image.src = url;
+      image.alt = `Foto ${i+1}: ${file.name}`;
+      image.onload = () => URL.revokeObjectURL(url);
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'absolute top-2 right-2 w-8 h-8 bg-white/90 rounded-full text-red-700 flex items-center justify-center shadow';
+      remove.setAttribute('aria-label',`Eliminar foto ${i+1}`);
+      remove.textContent = '×';
+      remove.addEventListener('click', async () => {
+        if (busy) return;
+        busy = true;
+        const previous = [...photos];
+        photos.splice(i,1);
+        try { await dbPut(); saveFields(); drawPhotos(); clearFail(); }
+        catch { photos = previous; fail('No se pudo actualizar la galería.'); }
+        finally { busy = false; }
+      });
+      card.append(image,remove);
+      if (i===0) {
+        const badge = document.createElement('div');
+        badge.className = 'absolute bottom-0 left-0 w-full bg-primary/80 text-white text-xs py-1 text-center';
+        badge.textContent = 'Portada';
+        card.append(badge);
+      }
+      preview.append(card);
     }
-
-    ['dragenter', 'dragover'].forEach(eventName => {
-        dropZone.addEventListener(eventName, highlight, false);
-    });
-
-    ['dragleave', 'drop'].forEach(eventName => {
-        dropZone.addEventListener(eventName, unhighlight, false);
-    });
-
-    function highlight(e) {
-        dropZone.classList.add('border-primary', 'bg-surface-container-high');
+    status.textContent = `${photos.length} foto(s) cargada(s) · mínimo 3. La primera será la portada.`;
+  }
+  async function addFiles(fileList) {
+    if (!db) { fail('Tu navegador no permite guardar fotos del borrador. Usa un navegador con almacenamiento habilitado.'); return; }
+    if (busy) return;
+    busy = true;
+    const errors = [];
+    const valid = [];
+    for (const file of [...fileList]) {
+      if (!['image/jpeg','image/png'].includes(file.type)) { errors.push(`${file.name}: solo JPG o PNG`); continue; }
+      if (file.size > maxBytes) { errors.push(`${file.name}: supera los 5 MB`); continue; }
+      if (file.size === 0) { errors.push(`${file.name}: archivo vacío`); continue; }
+      valid.push(file);
     }
-
-    function unhighlight(e) {
-        dropZone.classList.remove('border-primary', 'bg-surface-container-high');
+    const previous = [...photos];
+    photos.push(...valid);
+    try {
+      await dbPut();
+      saveFields();
+      drawPhotos();
+      if (errors.length) fail(errors.join('. '));
+      else clearFail();
+    } catch {
+      photos = previous;
+      fail('No fue posible guardar las fotos en el navegador. Revisa el espacio de almacenamiento.');
+    } finally {
+      busy = false;
+      fileInput.value = '';
     }
-
-    // 3. Manejo de archivos soltados o seleccionados
-    dropZone.addEventListener('drop', handleDrop, false);
-    fileInput.addEventListener('change', handleFilesSelect, false);
-
-    function handleDrop(e) {
-        const dt = e.dataTransfer;
-        const files = dt.files;
-        handleFiles(files);
+  }
+  document.getElementById('browse-btn').addEventListener('click', e => {e.stopPropagation();fileInput.click();});
+  dropZone.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change',e => addFiles(e.target.files));
+  for (const name of ['dragover','dragenter','dragleave','drop']) {
+    dropZone.addEventListener(name, e => {e.preventDefault();e.stopPropagation();});
+  }
+  dropZone.addEventListener('dragover',()=>dropZone.classList.add('border-primary','bg-surface-container-high'));
+  dropZone.addEventListener('dragleave',()=>dropZone.classList.remove('border-primary','bg-surface-container-high'));
+  dropZone.addEventListener('drop',e=>{
+    dropZone.classList.remove('border-primary','bg-surface-container-high');
+    addFiles(e.dataTransfer.files);
+  });
+  region.addEventListener('change',()=>{populateComunas();saveFields();});
+  form.addEventListener('input',()=>{if(owner)saveFields();});
+  form.addEventListener('change',()=>{if(owner)saveFields();});
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    clearFail();
+    if (!checkAccess()) return;
+    if (!form.reportValidity()) return;
+    if (busy) { fail('Espera a que termine de guardarse la galería.'); return; }
+    if (photos.length < 3) { fail('Debes subir al menos 3 fotos reales del espacio antes de continuar.'); return; }
+    try {
+      saveFields();
+      if (!db) throw new Error('Sin almacenamiento');
+      await dbPut();
+      location.href = 'publicarespaciocaracteristicas.html';
+    } catch {
+      fail('No se pudo conservar el borrador. No avanzaremos hasta que se guarde correctamente.');
     }
-
-    function handleFilesSelect(e) {
-        const files = e.target.files;
-        handleFiles(files);
-    }
-
-    function handleFiles(files) {
-        [...files].forEach(file => {
-            if (file.type.startsWith('image/')) {
-                uploadedFiles.push(file);
-                renderPreviews();
-            }
-        });
-    }
-
-    // 4. Renderizar las miniaturas
-    function renderPreviews() {
-        previewContainer.innerHTML = ''; // Limpiar contenedor
-        
-        uploadedFiles.forEach((file, index) => {
-            const reader = new FileReader();
-            
-            reader.readAsDataURL(file);
-            reader.onloadend = function() {
-                const isCover = index === 0; // La primera es la portada
-                
-                const thumbHtml = `
-                <div class="relative rounded-lg overflow-hidden border border-outline-variant aspect-square bg-surface-container-high group">
-                    <div class="bg-cover bg-center w-full h-full opacity-80 group-hover:opacity-100 transition-opacity" style="background-image: url('${reader.result}');"></div>
-                    <button type="button" onclick="removeFile(${index})" class="absolute top-2 right-2 w-8 h-8 bg-surface/80 rounded-full flex items-center justify-center text-error hover:bg-error hover:text-on-error transition-colors backdrop-blur-sm shadow-sm z-10">
-                        <span class="material-symbols-outlined text-sm">delete</span>
-                    </button>
-                    ${isCover ? '<div class="absolute bottom-0 left-0 w-full bg-primary/80 backdrop-blur-sm text-on-primary font-label-md text-label-md py-1 text-center z-10">Portada</div>' : ''}
-                </div>`;
-                
-                previewContainer.insertAdjacentHTML('beforeend', thumbHtml);
-            }
-        });
-    }
-
-    // 5. Eliminar imagen
-    window.removeFile = function(index) {
-        uploadedFiles.splice(index, 1);
-        renderPreviews();
-    }
+  });
+  if (!checkAccess()) return;
+  setPriceLabel();
+  populateComunas();
+  loadFields();
+  openPhotosDb().then(async database=>{
+    db=database;
+    const saved = await dbGet();
+    photos = Array.isArray(saved) ? saved.filter(p=>p instanceof Blob) : [];
+    drawPhotos();
+  }).catch(()=>{
+    fail('El navegador no pudo acceder al almacenamiento local de fotos. Para continuar, usa un navegador con IndexedDB habilitado.');
+  });
+})();
 </script>
 </body></html>

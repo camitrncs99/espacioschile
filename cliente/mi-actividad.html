@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html class="light" lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>Mi Actividad - EspaciosChile</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "primary": "#001e40",
+                        "primary-container": "#003366",
+                        "primary-fixed": "#d5e3ff",
+                        "on-primary-fixed": "#001b3c",
+                        "secondary": "#006d36",
+                        "secondary-container": "#83fba5",
+                        "on-secondary-container": "#00743a",
+                        "surface": "#f8f9ff",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-container-low": "#eff4ff",
+                        "surface-container": "#e5eeff",
+                        "surface-container-highest": "#d3e4fe",
+                        "on-surface": "#0b1c30",
+                        "on-surface-variant": "#43474f",
+                        "outline": "#737780",
+                        "outline-variant": "#c3c6d1",
+                        "error-container": "#ffdad6",
+                        "on-error-container": "#93000a"
+                    },
+                    "spacing": {
+                        "xs": "8px", "sm": "16px", "md": "24px", "lg": "40px", "xl": "64px",
+                        "margin-desktop": "48px", "max-width": "1280px"
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .tab-active { border-bottom: 2px solid #001e40; color: #001e40; font-weight: 600; }
+        .tab-inactive { color: #43474f; border-bottom: 2px solid transparent; }
+        .tab-inactive:hover { color: #001e40; border-bottom: 2px solid #c3c6d1; }
+    </style>
+<script>
+        // Comprobación temprana para evitar mostrar la vista a visitantes.
+        (() => {
+            let sesion;
+            try { sesion = JSON.parse(localStorage.getItem('espacioschile_user')); }
+            catch (_) { sesion = null; }
+            if (!sesion || sesion.isLoggedIn !== true) {
+                window.location.replace('../auth/login.html');
+            } else {
+                const rol = String(sesion.rol || '').toUpperCase();
+                if (rol === 'ADMIN') window.location.replace('../admin/moderaciondeespacios.html');
+                else if (rol !== 'CLIENTE' && rol !== 'PROPIETARIO') window.location.replace('../inicio.html');
+            }
+        })();
+    </script>
+</head>
+<body class="bg-surface text-on-surface min-h-screen flex flex-col">
+
+    <!-- TopNavBar -->
+    <header class="bg-surface-container-lowest border-b border-outline-variant sticky top-0 z-40">
+        <div class="flex justify-between items-center px-4 md:px-margin-desktop w-full max-w-max-width mx-auto h-[72px]">
+            <div class="flex items-center gap-md">
+                <a class="text-2xl font-bold text-primary tracking-tight" href="../inicio.html">Espacios<span class="text-primary-container font-medium">Chile</span></a>
+                <nav class="hidden md:flex gap-lg ml-xl text-base font-semibold">
+                    <a class="text-on-surface-variant hover:text-primary transition-colors" href="../publicar/publicarespacio.html">Publicar espacio</a>
+                    <a class="text-on-surface-variant hover:text-primary transition-colors" href="../explorer/buscadorespacios.html">Buscar</a>
+                    <a class="text-primary border-b-2 border-primary pb-1" href="mi-actividad.html">Mi Actividad</a>
+                </nav>
+            </div>
+            <div class="flex items-center gap-sm">
+                <div class="w-10 h-10 rounded-full overflow-hidden bg-surface-container-highest border border-outline-variant">
+                    <img alt="Avatar" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBeP_r6YZes9hlNMoSUgj4wyCDu5uEoP3JMVchVO1UbEXqJFuoX4-2O64BFOH-lrLamE6AZbut9Yxmmye-NNbpiH0if1PZjNQFr4_KpIBSEMmvWIBmOK-iYKAAmW4kcYeKISekR2ooRVom99MEzQl6Rkf44d_6XmxQDfMhzMeu85qcDxNk3YK7JSPL6XmUMGXumhYdsbZOsUHq-JZdiyLADvQjoJElEPr7wOAg6MIv53KEq0xaDJJcB">
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 py-lg px-4 md:px-margin-desktop w-full max-w-max-width mx-auto">
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-primary mb-2">Mi Actividad</h1>
+            <p class="text-on-surface-variant">Revisa el estado de tus solicitudes y gestiona tus reservas de espacios.</p>
+        </div>
+
+        <!-- Tabs Navegación -->
+        <div class="border-b border-outline-variant mb-6">
+            <ul class="flex overflow-x-auto text-sm md:text-base whitespace-nowrap" role="tablist">
+                <li class="mr-6">
+                    <button class="pb-3 tab-active" onclick="switchTab('pendientes', this)">Pendientes</button>
+                </li>
+                <li class="mr-6">
+                    <button class="pb-3 tab-inactive" onclick="switchTab('por-pagar', this)">Por Pagar</button>
+                </li>
+                <li class="mr-6">
+                    <button class="pb-3 tab-inactive" onclick="switchTab('confirmadas', this)">Confirmadas</button>
+                </li>
+                <li>
+                    <button class="pb-3 tab-inactive" onclick="switchTab('historial', this)">Historial</button>
+                </li>
+            </ul>
+        </div>
+
+        <!-- PANELES DE CONTENIDO (Solicitudes guardadas en este navegador) -->
+        <div id="tab-contents">
+            <div id="panel-pendientes" class="block space-y-4"></div>
+            <div id="panel-por-pagar" class="hidden space-y-4"></div>
+            <div id="panel-confirmadas" class="hidden space-y-4"></div>
+            <div id="panel-historial" class="hidden space-y-4"></div>
+        </div>
+        <p class="mt-6 text-xs text-on-surface-variant">Prototipo frontend: estas solicitudes están guardadas solamente en este navegador. Los pagos y las reservas confirmadas requieren integración posterior.</p>
+    </main>
+
+    <script>
+    (() => {
+      'use strict';
+      const KEY = 'espaciosChileSolicitudesArriendo';
+      const session = (() => { try { return JSON.parse(localStorage.getItem('espacioschile_user') || 'null'); } catch { return null; } })();
+      if (!session?.isLoggedIn || !['CLIENTE','PROPIETARIO'].includes(String(session.rol || '').toUpperCase())) return;
+      const userEmail = String(session.email || '').trim().toLowerCase();
+      const states = {
+        PENDIENTE_APROBACION: ['pendientes','Pendiente de respuesta','bg-blue-100 text-blue-900'],
+        VERIFICACION_SOLICITADA: ['pendientes','Verificación solicitada','bg-amber-100 text-amber-900'],
+        VERIFICACION_EN_REVISION: ['pendientes','Verificación en revisión','bg-amber-100 text-amber-900'],
+        APROBADA_POR_PROPIETARIO: ['por-pagar','Aprobada · Pago pendiente','bg-blue-100 text-blue-900'],
+        CONFIRMADA_PAGADA: ['confirmadas','Confirmada y pagada','bg-green-100 text-green-900'],
+        RECHAZADA: ['historial','Rechazada','bg-red-100 text-red-900'],
+        CANCELADA: ['historial','Cancelada','bg-slate-100 text-slate-700'],
+        FINALIZADA: ['historial','Finalizada','bg-slate-100 text-slate-700']
+      };
+      const tabIds = ['pendientes','por-pagar','confirmadas','historial'];
+      function list() {
+        try {
+          const data = JSON.parse(localStorage.getItem(KEY) || '[]');
+          return Array.isArray(data) ? data.filter(x => x && String(x.emailCliente || '').trim().toLowerCase() === userEmail) : [];
+        } catch { return []; }
+      }
+      function dateFmt(s) {
+        if (!s) return 'Sin fecha';
+        const [date,time] = String(s).split('T');
+        const parts = date.split('-');
+        if (parts.length !== 3) return String(s);
+        return `${parts[2]}/${parts[1]}/${parts[0]}${time ? ' '+time.slice(0,5) : ''}`;
+      }
+      function money(num) { return '$' + new Intl.NumberFormat('es-CL').format(Number(num || 0)); }
+      function make(tag, classes='', content) {
+        const el = document.createElement(tag);
+        if (classes) el.className = classes;
+        if (content !== undefined) el.textContent = String(content);
+        return el;
+      }
+      function requestCard(r) {
+        const [tab,label,chip] = states[String(r.estado || '').toUpperCase()] || ['pendientes','En seguimiento','bg-slate-100 text-slate-700'];
+        const box = make('article','bg-white border border-outline-variant rounded-xl p-4 md:p-6 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4');
+        const left = make('div','min-w-0 space-y-2');
+        left.append(make('span','inline-block px-2.5 py-1 text-xs font-semibold rounded-full '+chip,label));
+        left.append(make('h3','text-lg font-bold text-primary break-words',r.tituloEspacio || 'Espacio sin título'));
+        left.append(make('p','text-sm text-on-surface-variant','Período solicitado: '+dateFmt(r.fechaInicio)+' — '+dateFmt(r.fechaTermino)));
+        left.append(make('p','text-xs text-on-surface-variant break-all','Solicitud: '+String(r.id || 'Sin código')));
+        const right = make('div','flex flex-col items-start md:items-end gap-2');
+        const unit = ({HORA:'hora',DIA:'día',MES:'mes',FLEXIBLE:'modalidad flexible'})[String(r.modalidad||'').toUpperCase()] || 'período';
+        right.append(make('p','text-lg font-bold text-primary whitespace-nowrap',money(r.precioBase)+' / '+unit));
+        const button = make('button','text-sm font-semibold text-on-surface border border-outline-variant rounded-lg px-4 py-2 hover:bg-surface-container-low','Ver detalles');
+        button.type = 'button'; button.addEventListener('click',()=>showDetail(r)); right.append(button);
+        if (tab === 'por-pagar') right.append(make('p','text-xs text-on-surface-variant max-w-64','Pago todavía no disponible en el prototipo; no se ha realizado ningún cobro.'));
+        box.append(left,right); return {box,tab};
+      }
+      function showDetail(r) {
+        const backdrop = make('div','fixed inset-0 z-[100] bg-slate-900/60 flex items-center justify-center p-4');
+        const card = make('div','bg-white rounded-2xl shadow-xl p-6 w-full max-w-lg max-h-[85vh] overflow-y-auto space-y-3');
+        card.setAttribute('role','dialog'); card.setAttribute('aria-modal','true'); card.setAttribute('aria-label','Detalle de solicitud');
+        card.append(make('h2','text-xl font-bold text-primary',r.tituloEspacio || 'Detalle de solicitud'));
+        const fields = [
+          ['Código',r.id],['Estado',states[String(r.estado||'').toUpperCase()]?.[1]||r.estado],
+          ['Inicio',dateFmt(r.fechaInicio)],['Término',dateFmt(r.fechaTermino)],
+          ['Modalidad',r.modalidad],['Propósito',r.proposito],
+          ['Precio base referencial',money(r.precioBase)],['Propietario',r.emailPropietario]
+        ];
+        if (r.motivoRechazo || r.motivo) fields.push(['Motivo del rechazo',r.motivoRechazo || r.motivo]);
+        if (r.motivoVerificacion) fields.push(['Solicitud de verificación',r.motivoVerificacion]);
+        fields.forEach(([label,value])=>{const p=make('p','text-sm break-words'); const strong=make('strong','text-primary',label+': '); p.append(strong,document.createTextNode(String(value ?? 'No informado'))); card.append(p);});
+        card.append(make('p','text-xs text-on-surface-variant','Registro demostrativo local. No representa un pago ni una reserva confirmada.'));
+        const close=make('button','w-full bg-primary text-white rounded-lg px-4 py-3 font-semibold','Cerrar'); close.type='button';
+        function dismiss(){ backdrop.remove(); }
+        close.addEventListener('click',dismiss); backdrop.addEventListener('click',e=>{if(e.target===backdrop)dismiss();});
+        card.append(close);backdrop.append(card);document.body.append(backdrop);close.focus();
+      }
+      function render() {
+        const grouped = Object.fromEntries(tabIds.map(tab=>[tab,[]]));
+        list().sort((a,b)=>String(b.fechaSolicitud||'').localeCompare(String(a.fechaSolicitud||''))).forEach(r=>{
+          const {box,tab}=requestCard(r);grouped[tab].push(box);
+        });
+        for (const tab of tabIds) {
+          const panel=document.getElementById('panel-'+tab);
+          panel.replaceChildren();
+          if (grouped[tab].length) panel.append(...grouped[tab]);
+          else panel.append(make('p','rounded-xl border border-outline-variant bg-white p-6 text-on-surface-variant',tab==='por-pagar'?'No tienes solicitudes aprobadas pendientes de pago.':tab==='confirmadas'?'Todavía no tienes reservas confirmadas.':tab==='historial'?'Aún no hay solicitudes en tu historial.':'No tienes solicitudes pendientes.'));
+        }
+      }
+      window.switchTab = (tabId,button) => {
+        if (!tabIds.includes(tabId)) return;
+        for (const tab of tabIds) document.getElementById('panel-'+tab).classList.toggle('hidden',tab!==tabId);
+        document.querySelectorAll('ul[role="tablist"] button').forEach(btn=>{
+          btn.classList.toggle('tab-active',btn===button);
+          btn.classList.toggle('tab-inactive',btn!==button);
+        });
+      };
+      window.addEventListener('storage',event=>{if(event.key===KEY)render();});
+      window.addEventListener('pageshow',render);
+      render();
+    })();
+    </script>
+</body>
+</html>

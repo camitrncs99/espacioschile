@@ -125,14 +125,14 @@
 </div>
 <!-- Navigation Links (Desktop) -->
 <div class="hidden md:flex items-center gap-md h-full">
-<a class="h-full flex items-center font-title-lg text-title-lg text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-primary-fixed-dim transition-colors" href="../publicar/publicarespacio.html">Publicar espacio</a>
+<a class="h-full flex items-center font-title-lg text-title-lg text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-primary-fixed-dim transition-colors" href="../publicar/publicarespacio.html" data-publish-link>Publicar espacio</a>
 <a class="h-full flex items-center font-title-lg text-title-lg text-primary dark:text-primary-fixed-dim border-b-2 border-primary dark:border-primary-fixed-dim opacity-80 transition-opacity" href="buscadorespacios.html">Buscar</a>
-<a class="h-full flex items-center font-title-lg text-title-lg text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-primary-fixed-dim transition-colors" href="../auth/login.html">Mi Cuenta</a>
+<a class="h-full flex items-center font-title-lg text-title-lg text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-primary-fixed-dim transition-colors" href="../auth/login.html" id="account-nav-link">Mi Cuenta</a>
 </div>
 <!-- Trailing Action -->
 <div class="flex items-center gap-sm">
-<a class="bg-secondary text-on-secondary px-md py-xs rounded-lg font-label-md text-label-md hover:shadow-[0px_4px_12px_rgba(0,51,102,0.08)] transition-all inline-block" href="../publicar/publicarespacio.html">Publicar</a>
-<a class="block w-10 h-10 rounded-full overflow-hidden border border-outline-variant" href="../auth/login.html">
+<a class="bg-secondary text-on-secondary px-md py-xs rounded-lg font-label-md text-label-md hover:shadow-[0px_4px_12px_rgba(0,51,102,0.08)] transition-all inline-block" href="../publicar/publicarespacio.html" data-publish-link>Publicar</a>
+<a class="block w-10 h-10 rounded-full overflow-hidden border border-outline-variant" href="../auth/login.html" id="account-avatar-link">
 <img alt="Foto de perfil del usuario" class="w-full h-full object-cover" data-alt="Professional headshot of a person, well lit, neutral background, corporate style avatar for real estate platform." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCBtT3li_AUeT7mH4v_yapzEtqLPAAptG7jUwbmSA_dVmjAvRxdonKuy2j74Ho1StLZfLEwvWqMG7H19ZmR6J2sLkhdc5CEdmqD9u-gMlRUsF2aCUF-JSUgfulWDAUK1OH4iRK43NHnNpIt4UFd12QIF6cUCpsIFDcJg9DLEGlZxgLoRrwF61BvyD_h810_ztpsb0J3ARmc6v1r-wX84rSKtQC3n_0USjKePUXeEmuAmyVpy_90wOvP">
 </a>
 </div>
@@ -149,23 +149,23 @@
 <!-- Search Bar -->
 <div class="relative w-full mb-md max-w-max-width mx-auto">
 <span class="material-symbols-outlined absolute left-sm top-1/2 -translate-y-1/2 text-outline" data-icon="search">search</span>
-<input class="w-full pl-xl pr-sm py-xs border border-outline-variant rounded-lg bg-surface-container-lowest focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors font-body-md text-on-surface" placeholder="Buscar por palabra clave..." type="text">
+<input class="w-full pl-xl pr-sm py-xs border border-outline-variant rounded-lg bg-surface-container-lowest focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors font-body-md text-on-surface" id="search-keyword" placeholder="Buscar por palabra clave..." type="search">
 </div>
 <!-- Filters -->
 <div class="flex flex-wrap gap-sm max-w-max-width mx-auto">
 <!-- Tipo de Espacio -->
 <div class="relative group">
-<select class="appearance-none bg-surface-container-lowest border border-outline-variant rounded-lg pl-sm pr-lg py-xs font-label-md text-label-md text-on-surface focus:border-primary focus:outline-none cursor-pointer">
+<select id="filter-type" class="appearance-none bg-surface-container-lowest border border-outline-variant rounded-lg pl-sm pr-lg py-xs font-label-md text-label-md text-on-surface focus:border-primary focus:outline-none cursor-pointer">
 <option value="">Tipo de espacio</option>
 <option value="bodega">Bodega</option>
 <option value="oficina">Oficina</option>
-<option value="comercial">Local Comercial</option>
+<option value="comercial">Local Comercial</option><option value="sala">Sala de reuniones</option><option value="estudio">Estudio</option><option value="terraza">Terraza</option>
 </select>
 <span class="material-symbols-outlined absolute right-sm top-1/2 -translate-y-1/2 pointer-events-none text-outline text-sm" data-icon="expand_more">expand_more</span>
 </div>
 <!-- Comuna -->
 <div class="relative group">
-<select class="appearance-none bg-surface-container-lowest border border-outline-variant rounded-lg pl-sm pr-lg py-xs font-label-md text-label-md text-on-surface focus:border-primary focus:outline-none cursor-pointer">
+<select id="filter-commune" class="appearance-none bg-surface-container-lowest border border-outline-variant rounded-lg pl-sm pr-lg py-xs font-label-md text-label-md text-on-surface focus:border-primary focus:outline-none cursor-pointer">
 <option value="">Comuna</option>
 <option value="providencia">Providencia</option>
 <option value="las_condes">Las Condes</option>
@@ -175,14 +175,23 @@
 <span class="material-symbols-outlined absolute right-sm top-1/2 -translate-y-1/2 pointer-events-none text-outline text-sm" data-icon="expand_more">expand_more</span>
 </div>
 <!-- Precio -->
-<button class="bg-surface-container-lowest border border-outline-variant rounded-lg px-sm py-xs font-label-md text-label-md text-on-surface hover:bg-surface-container transition-colors flex items-center gap-base">
+<button id="filter-price-btn" type="button" class="bg-surface-container-lowest border border-outline-variant rounded-lg px-sm py-xs font-label-md text-label-md text-on-surface hover:bg-surface-container transition-colors flex items-center gap-base">
                         Precio (CLP) <span class="material-symbols-outlined text-sm" data-icon="tune">tune</span>
 </button>
 <!-- Superficie -->
-<button class="bg-surface-container-lowest border border-outline-variant rounded-lg px-sm py-xs font-label-md text-label-md text-on-surface hover:bg-surface-container transition-colors flex items-center gap-base">
+<button id="filter-area-btn" type="button" class="bg-surface-container-lowest border border-outline-variant rounded-lg px-sm py-xs font-label-md text-label-md text-on-surface hover:bg-surface-container transition-colors flex items-center gap-base">
                         Superficie (m²) <span class="material-symbols-outlined text-sm" data-icon="tune">tune</span>
 </button>
 </div>
+</div>
+<div id="advanced-filters" class="hidden bg-surface-container-lowest border-b border-outline-variant px-margin-desktop py-sm">
+  <div class="max-w-max-width mx-auto flex flex-wrap items-end gap-md">
+    <label class="text-sm">Precio mínimo (CLP)<input id="min-price" type="number" min="0" step="1000" class="block w-40 rounded-lg border-outline-variant mt-1" placeholder="Desde"></label>
+    <label class="text-sm">Precio máximo (CLP)<input id="max-price" type="number" min="0" step="1000" class="block w-40 rounded-lg border-outline-variant mt-1" placeholder="Hasta"></label>
+    <label class="text-sm">Superficie mínima (m²)<input id="min-area" type="number" min="0" step="1" class="block w-40 rounded-lg border-outline-variant mt-1" placeholder="Desde"></label>
+    <label class="text-sm">Superficie máxima (m²)<input id="max-area" type="number" min="0" step="1" class="block w-40 rounded-lg border-outline-variant mt-1" placeholder="Hasta"></label>
+    <button type="button" id="clear-filters" class="rounded-lg border border-outline-variant px-4 py-2 text-sm font-semibold">Limpiar filtros</button>
+  </div>
 </div>
 <!-- Results List -->
 <div class="p-md flex flex-col gap-md pb-xl max-w-max-width mx-auto w-full">
@@ -190,12 +199,14 @@
         <h2 class="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface">Resultados de búsqueda</h2>
     </div>
     
-    <!-- Contenedor donde JavaScript inyectará los espacios reales -->
+    <div id="demo-notice" class="rounded-lg border border-outline-variant bg-surface-container-low p-3 text-sm text-on-surface-variant" role="status">Vista de demostración: los espacios mostrados son ejemplos visuales, no publicaciones disponibles para arrendar.</div>
+    <p id="results-count" class="text-sm text-on-surface-variant" aria-live="polite"></p>
+    <!-- Contenedor de tarjetas: frontend demostrativo, con opción de conectar backend -->
     <div id="grid-espacios" class="col-span-1 md:col-span-4 grid grid-cols-1 md:grid-cols-4 gap-md">
         <!-- Las tarjetas se cargarán aquí dinámicamente -->
     </div>
 
-    <button class="w-full py-sm border border-outline border-dashed rounded-lg text-primary font-label-md text-label-md hover:bg-surface-container transition-colors mt-sm">Cargar más resultados</button>
+    <button id="load-more" type="button" class="w-full py-sm border border-outline border-dashed rounded-lg text-primary font-label-md text-label-md hover:bg-surface-container transition-colors mt-sm hidden">Cargar más resultados</button>
 </div>
 <!-- Footer integrated in scrollable area -->
 <footer class="bg-tertiary dark:bg-tertiary-container w-full py-xl px-margin-desktop grid grid-cols-1 md:grid-cols-4 gap-lg max-w-max-width mx-auto mt-auto">
@@ -215,7 +226,7 @@
 <a class="text-on-tertiary-container dark:text-on-tertiary-fixed-variant font-body-sm text-body-sm hover:text-secondary-fixed dark:hover:text-secondary-fixed-dim transition-colors" href="../preguntas-frecuentes.html">Preguntas Frecuentes</a>
 </div>
 <div class="col-span-1 md:col-span-4 mt-lg pt-sm border-t border-on-tertiary/20">
-<p class="font-body-sm text-body-sm text-on-tertiary-container dark:text-on-tertiary-fixed-variant">© 2024 EspaciosChile. Gestión de Propiedades y Bodegaje.</p>
+<p class="font-body-sm text-body-sm text-on-tertiary-container dark:text-on-tertiary-fixed-variant">© 2026 EspaciosChile. Gestión de Propiedades y Bodegaje.</p>
 </div>
 </footer>
 </section>
@@ -223,91 +234,217 @@
 
 
 <script>
-    document.querySelectorAll('.group.cursor-pointer').forEach((card) => {
-        card.addEventListener('click', (event) => {
-            if (event.target.closest('button')) {
-                return;
-            }
+(() => {
+  'use strict';
+  // Prototipo frontend. Para probar datos REALES del backend, abrir ?fuente=backend.
+  const DEMO_SPACES = [
+    { id: 'demo-1', title: 'Sala de Reuniones Apoquindo', commune: 'Las Condes', region: 'Región Metropolitana', category: 'Sala de reuniones', pricePerDay: 45000, pricingMode: 'DIA', surfaceM2: 30 },
+    { id: 'demo-2', title: 'Bodega Industrial San Bernardo', commune: 'San Bernardo', region: 'Región Metropolitana', category: 'Bodega', pricePerMonth: 450000, pricingMode: 'MES', surfaceM2: 120 },
+    { id: 'demo-3', title: 'Depto. Estudio Providencia', commune: 'Providencia', region: 'Región Metropolitana', category: 'Estudio', pricePerDay: 120000, pricingMode: 'DIA', surfaceM2: 45 },
+    { id: 'demo-4', title: 'Estudio Fotográfico Centro', commune: 'Santiago Centro', region: 'Región Metropolitana', category: 'Estudio', pricePerHour: 35000, pricingMode: 'HORA', surfaceM2: 55 }
+  ];
+  const $ = id => document.getElementById(id);
+  const grid = $('grid-espacios');
+  const params = new URLSearchParams(location.search);
+  const backendMode = params.get('fuente') === 'backend';
+  const STORAGE_KEY = 'espaciosChilePublicacionesPendientes';
+  const coverUrls = [];
+  let spaces = [];
+  let approvedCount = 0;
+  let shown = 4;
+  let session = null;
+  try { session = JSON.parse(localStorage.getItem('espacioschile_user') || 'null'); } catch (_) {}
+  if (!session?.isLoggedIn) session = null;
 
-            window.location.href = 'detalleespacio.html';
-        });
-    });
+  const accountUrl = !session ? '../auth/login.html'
+    : String(session.rol || '').toUpperCase() === 'ADMIN' ? '../admin/moderaciondeespacios.html'
+    : String(session.rol || '').toUpperCase() === 'PROPIETARIO' ? '../propietario/dashboardpropietario.html'
+    : '../cliente/mi-actividad.html';
+  $('account-nav-link').href = accountUrl;
+  $('account-nav-link').textContent = session ? 'Mi Actividad / Panel' : 'Iniciar sesión';
+  $('account-avatar-link').href = accountUrl;
+  $('account-avatar-link').title = session ? 'Ir a mi cuenta' : 'Iniciar sesión';
 
-    const loadMoreButton = Array.from(document.querySelectorAll('button')).find((button) =>
-        button.textContent.trim() === 'Cargar más resultados'
-    );
-
-    if (loadMoreButton) {
-        loadMoreButton.addEventListener('click', () => {
-            alert('No hay más resultados disponibles por el momento.');
-        });
-    }
-</script>
-<script src="../session-management.js"></script>
-<script>
-  document.addEventListener('DOMContentLoaded', async () => {
-    const gridEspacios = document.getElementById('grid-espacios');
-    
-    try {
-      // 1. Obtener los datos reales del backend
-      const response = await fetch('http://localhost:3000/spaces');
-      if (!response.ok) throw new Error('Error al obtener los espacios');
-      
-      const spaces = await response.json();
-      
-      // 2. Si no hay espacios, mostrar un mensaje
-      if (spaces.length === 0) {
-        gridEspacios.innerHTML = '<p class="col-span-1 md:col-span-4 text-center text-on-surface-variant py-lg">No hay espacios publicados en este momento.</p>';
-        return;
-      }
-      
-      // 3. Generar las tarjetas con Tailwind CSS
-      gridEspacios.innerHTML = spaces.map(space => {
-        // Buscar la imagen marcada como portada o usar placeholder
-        const coverImage = space.images?.find(img => img.isCover)?.imageUrl 
-                           || 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=400';
-                           
-        // Formatear el precio correspondiente a la modalidad
-        const price = space.pricePerDay || space.pricePerHour || space.pricePerMonth || 0;
-        const formattedPrice = new Intl.NumberFormat('es-CL').format(price);
-        
-        return `
-          <div onclick="window.location.href='detalleespacio.html?id=${space.id}'" class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden hover:shadow-[0px_4px_12px_rgba(0,51,102,0.08)] transition-shadow flex flex-col group cursor-pointer">
-            <div class="h-48 relative">
-              <img alt="${space.title}" class="w-full h-full object-cover" src="${coverImage}">
-            </div>
-            <div class="p-md flex flex-col flex-grow justify-between">
-              <div>
-                <div class="flex justify-between items-start mb-base">
-                  <h3 class="font-title-lg text-title-lg text-on-surface group-hover:text-primary transition-colors line-clamp-1">${space.title}</h3>
-                  <button class="text-outline hover:text-primary transition-colors"><span class="material-symbols-outlined" data-icon="favorite_border">favorite_border</span></button>
-                </div>
-                <p class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-base mb-sm">
-                  <span class="material-symbols-outlined text-sm" data-icon="location_on">location_on</span>${space.commune}, ${space.region}
-                </p>
-                <div class="flex flex-wrap gap-xs mb-sm">
-                  <span class="bg-surface-container px-xs py-base rounded text-xs font-label-md text-on-surface">${space.category}</span>
-                </div>
-              </div>
-              <div class="flex justify-between items-end mt-sm pt-sm border-t border-outline-variant/50">
-                <div>
-                  <p class="font-mono-price text-mono-price text-primary mb-base">$${formattedPrice} <span class="font-body-sm text-body-sm font-normal text-on-surface-variant">/ ${space.pricingMode.toLowerCase()}</span></p>
-                  <p class="font-body-sm text-body-sm text-on-surface-variant">${space.surfaceM2} m²</p>
-                </div>
-                <div class="flex items-center gap-base text-secondary-fixed-dim">
-                  <span class="material-symbols-outlined text-sm" data-icon="star" style="font-variation-settings: 'FILL' 1;">star</span>
-                  <span class="font-label-md text-label-md text-on-surface">Nuevo</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-      
-    } catch (error) {
-      console.error('Error:', error);
-      gridEspacios.innerHTML = '<p class="col-span-1 md:col-span-4 text-error text-center py-lg">Ocurrió un error al cargar los espacios. Verifica que el servidor esté encendido.</p>';
-    }
+  document.querySelectorAll('[data-publish-link]').forEach(link => {
+    // Publicar exige autenticación; el permiso de propietario se verifica en el flujo de publicación.
+    link.href = session ? '../publicar/publicarespacio.html'
+      : '../auth/login.html?next=publicar';
   });
+
+  function priceOf(s) { return Number(s.pricePerDay || s.pricePerHour || s.pricePerMonth || s.price || 0); }
+  function submitted() {
+    try {
+      const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      return Array.isArray(list) ? list.filter(x => x && x.estado === 'APROBADA' && x.id && x.titulo) : [];
+    } catch (_) { return []; }
+  }
+  function openPhotoDb() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) { reject(new Error('IndexedDB no disponible')); return; }
+      const req = indexedDB.open('EspaciosChileFotosBorrador', 2);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains('borradores')) req.result.createObjectStore('borradores');
+        if (!req.result.objectStoreNames.contains('envios')) req.result.createObjectStore('envios');
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  function photoFiles(db, id) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('envios', 'readonly');
+      const request = tx.objectStore('envios').get(id);
+      request.onsuccess = () => resolve(Array.isArray(request.result) ? request.result : []);
+      request.onerror = () => reject(request.error);
+    });
+  }
+  function mapApproved(item) {
+    const mode = String(item.modalidad || '').toLowerCase();
+    const modeKey = ({hora:'HORA',dia:'DIA',mes:'MES',todas:'FLEXIBLE'})[mode] || 'FLEXIBLE';
+    return {
+      id: String(item.id), title: String(item.titulo), description: String(item.descripcion || ''),
+      commune: item.comuna || '', region: item.region || '', category: item.categoria || 'Espacio',
+      pricingMode: modeKey, price: Number(item.precio) || 0,
+      surfaceM2: Number(item.superficie) || 0, images: [],
+      isApprovedLocal: true, grupo: item.grupo || ''
+    };
+  }
+  async function loadLocalApproved() {
+    const records = submitted();
+    approvedCount = records.length;
+    const mapped = records.map(mapApproved);
+    if (!mapped.length) return mapped;
+    try {
+      const db = await openPhotoDb();
+      await Promise.all(mapped.map(async (space) => {
+        try {
+          const files = await photoFiles(db, space.id);
+          const first = files.find(f => f instanceof Blob);
+          if (first) {
+            const url = URL.createObjectURL(first);
+            coverUrls.push(url);
+            space.images = [{isCover:true,imageUrl:url}];
+          }
+        } catch(e) { console.warn('Foto de portada no disponible:', space.id, e); }
+      }));
+      db.close();
+    } catch(e) { console.warn('Fotografías locales no disponibles', e); }
+    return mapped;
+  }
+  window.addEventListener('pagehide', () => coverUrls.forEach(url => URL.revokeObjectURL(url)));
+  function norm(v) { return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
+  function safe(text) { return String(text ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+  function groupOf(s) {
+    const c = norm(s.category);
+    if (/bodega|almacen/.test(c)) return 'bodega';
+    if (/oficina|cowork/.test(c)) return 'oficina';
+    if (/comercial|local/.test(c)) return 'comercial';
+    if (/reunion|sala/.test(c)) return 'sala';
+    if (/estudio|foto|stream/.test(c)) return 'estudio';
+    if (/terraza|rooftop|azotea/.test(c)) return 'terraza';
+    return c;
+  }
+  function card(s) {
+    const p = priceOf(s);
+    const mode = ({DIA:'día', HORA:'hora', MES:'mes'})[String(s.pricingMode || '').toUpperCase()] || String(s.pricingMode || 'período').toLowerCase();
+    const image = s.images?.find(im => im.isCover)?.imageUrl;
+    const visual = image && (/^https?:\/\//i.test(image) || /^blob:/i.test(image))
+      ? `<img src="${safe(image)}" alt="Fotografía de ${safe(s.title)}" class="w-full h-full object-cover" loading="lazy">`
+      : '<div class="h-full bg-surface-container-highest flex items-center justify-center"><span class="material-symbols-outlined text-primary text-5xl">domain</span></div>';
+    const details = s.id != null
+      ? `detalleespacio.html?id=${encodeURIComponent(String(s.id))}${backendMode ? '&fuente=backend' : ''}` : null;
+    return `<article class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden hover:shadow-lg transition-shadow flex flex-col group">
+      <div class="h-48 relative">${visual}</div>
+      <div class="p-md flex flex-col flex-grow justify-between">
+        <div><div class="flex justify-between items-start mb-base gap-2"><h3 class="font-title-lg text-title-lg text-on-surface">${safe(s.title)}</h3>
+        <button type="button" data-favorite="${safe(s.id)}" class="text-outline hover:text-primary" aria-label="Guardar en favoritos"><span class="material-symbols-outlined">favorite_border</span></button></div>
+        <p class="font-body-sm text-on-surface-variant mb-sm"><span class="material-symbols-outlined text-sm align-middle">location_on</span> ${safe(s.commune)}, ${safe(s.region)}</p>
+        <span class="bg-surface-container px-xs py-base rounded text-xs">${safe(s.category)}</span></div>
+        <div class="mt-sm pt-sm border-t border-outline-variant/50"><p class="font-bold text-primary">$${new Intl.NumberFormat('es-CL').format(p)} <span class="font-normal text-sm text-on-surface-variant">/ ${safe(mode)}</span></p><p class="text-sm text-on-surface-variant">${safe(s.surfaceM2)} m²</p>
+        ${details ? `<a class="inline-block mt-3 text-primary font-semibold underline" href="${details}">Ver detalles${s.isApprovedLocal || backendMode ? '' : ' (demo)'}</a>` : '<span class="inline-block mt-3 text-xs text-on-surface-variant">Sin detalle disponible</span>'}</div>
+      </div></article>`;
+  }
+  function render() {
+    const q = norm($('search-keyword').value);
+    const type = $('filter-type').value;
+    const commune = $('filter-commune').value;
+    const minP = $('min-price').value === '' ? null : Number($('min-price').value);
+    const maxP = $('max-price').value === '' ? null : Number($('max-price').value);
+    const minA = $('min-area').value === '' ? null : Number($('min-area').value);
+    const maxA = $('max-area').value === '' ? null : Number($('max-area').value);
+    const found = spaces.filter(s => {
+      const haystack = norm([s.title, s.commune, s.region, s.category].join(' '));
+      if (q && !haystack.includes(q)) return false;
+      if (type && groupOf(s) !== type) return false;
+      if (commune && norm(s.commune).replace(/\s+/g, '_') !== commune) return false;
+      if (minP != null && priceOf(s) < minP) return false;
+      if (maxP != null && priceOf(s) > maxP) return false;
+      if (minA != null && Number(s.surfaceM2) < minA) return false;
+      if (maxA != null && Number(s.surfaceM2) > maxA) return false;
+      return true;
+    });
+    $('results-count').textContent = `${found.length} resultado(s)${backendMode ? ' del backend' : ` (${approvedCount} publicación(es) aprobada(s) en este navegador)`}`;
+    grid.innerHTML = found.length ? found.slice(0, shown).map(card).join('')
+      : '<p class="col-span-full text-center text-on-surface-variant py-lg">No se encontraron espacios con estos filtros.</p>';
+    $('load-more').classList.toggle('hidden', found.length <= shown);
+  }
+  ['search-keyword','filter-type','filter-commune','min-price','max-price','min-area','max-area'].forEach(id => {
+    $(id).addEventListener('input', () => { shown = 4; render(); });
+  });
+  ['filter-price-btn','filter-area-btn'].forEach(id => $(id).addEventListener('click', () => $('advanced-filters').classList.toggle('hidden')));
+  $('clear-filters').addEventListener('click', () => {
+    ['search-keyword','filter-type','filter-commune','min-price','max-price','min-area','max-area'].forEach(id => $(id).value = '');
+    shown = 4; render();
+  });
+  $('load-more').addEventListener('click', () => { shown += 4; render(); });
+  grid.addEventListener('click', event => {
+    const btn = event.target.closest('[data-favorite]');
+    if (!btn) return;
+    if (!session) { location.href = '../auth/login.html'; return; }
+    // Los favoritos son una demostración local, no sincronizados con backend.
+    const key = `espacioschile_favoritos_${session.email || 'usuario'}`;
+    let favorites = [];
+    try { favorites = JSON.parse(localStorage.getItem(key) || '[]'); } catch (_) {}
+    const id = btn.dataset.favorite;
+    favorites = favorites.includes(id) ? favorites.filter(x => x !== id) : [...favorites, id];
+    localStorage.setItem(key, JSON.stringify(favorites));
+    btn.querySelector('span').textContent = favorites.includes(id) ? 'favorite' : 'favorite_border';
+  });
+
+  if (params.get('cat')) {
+    // La categoría abierto/cerrado todavía no existe como atributo universal en spaces.
+    // No se aplica un filtro ficticio; la clasificación se integrará con el catálogo.
+    $('demo-notice').textContent += ' La clasificación abierto/cerrado está pendiente de conectar con el catálogo.';
+  }
+  // Sin ?fuente=backend combinamos fichas de muestra y anuncios aprobados localmente.
+  // Solo los aprobados se incorporan desde la cola; pendientes y rechazados quedan fuera.
+  if (backendMode) {
+    $('demo-notice').textContent = 'Modo backend: mostrando únicamente espacios recibidos desde el servidor.';
+    fetch('http://localhost:3000/spaces').then(r => { if (!r.ok) throw new Error('No disponible'); return r.json(); })
+      .then(data => { spaces = Array.isArray(data) ? data : []; render(); })
+      .catch(() => { $('demo-notice').textContent = 'No se pudo conectar con el backend.'; spaces = []; render(); });
+  } else {
+    async function refreshCatalog() {
+      spaces = [...(await loadLocalApproved()), ...DEMO_SPACES];
+      $('demo-notice').textContent = approvedCount
+        ? `${approvedCount} publicación(es) aprobada(s) por administración en este navegador. Las otras cuatro fichas son ejemplos visuales, no disponibles para arriendo.`
+        : 'Vista de demostración: las cuatro fichas de ejemplo no están disponibles para arrendar. Las publicaciones aprobadas por administración aparecerán aquí.';
+      // Completar los filtros con comunas/categorías efectivamente encontradas.
+      const communeSelect = $('filter-commune');
+      for (const s of spaces) {
+        const value = norm(s.commune).replace(/\s+/g, '_');
+        if (value && !Array.from(communeSelect.options).some(o => o.value === value)) {
+          const option = document.createElement('option'); option.value = value; option.textContent = s.commune;
+          communeSelect.append(option);
+        }
+      }
+      // Admite búsqueda directa desde la barra de la ficha de detalle.
+      if (params.get('q') && !$('search-keyword').value) $('search-keyword').value = params.get('q');
+      render();
+    }
+    refreshCatalog();
+    window.addEventListener('storage', event => { if (event.key === STORAGE_KEY) { coverUrls.splice(0).forEach(url => URL.revokeObjectURL(url)); refreshCatalog(); } });
+  }
+})();
 </script>
 </body></html>

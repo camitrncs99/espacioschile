@@ -132,18 +132,16 @@
 <div class="flex flex-col gap-base relative">
 <label class="font-label-md text-label-md text-on-surface" for="password">Contraseña</label>
 <input class="px-sm py-xs border border-outline-variant rounded-lg font-body-md text-body-md focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors bg-surface-container-lowest pr-10" id="password" placeholder="••••••••" required="" type="password">
-<button aria-label="Mostrar contraseña" class="absolute right-sm top-[28px] text-on-surface-variant hover:text-primary transition-colors focus:outline-none" type="button">
+<button aria-label="Mostrar contraseña" id="toggle-password" class="absolute right-sm top-[28px] text-on-surface-variant hover:text-primary transition-colors focus:outline-none" type="button">
 <span class="material-symbols-outlined text-[20px]">visibility_off</span>
 </button>
 </div>
 <!-- Options (Remember & Forgot) -->
 <div class="flex justify-between items-center mt-xs mb-sm">
-<label class="flex items-center gap-xs cursor-pointer group">
-<input class="rounded border-outline-variant text-primary-container focus:ring-primary-container w-4 h-4 cursor-pointer" type="checkbox">
-<span class="font-body-sm text-body-sm text-on-surface-variant group-hover:text-on-surface transition-colors">Recordarme</span>
-</label>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Acceso de demostración</span>
 <a class="font-body-sm text-body-sm text-primary-container hover:underline font-semibold transition-all" href="recuperarcontraseña.html">¿Olvidaste tu contraseña?</a>
 </div>
+<p id="mensaje-login" role="status" aria-live="polite" class="hidden text-sm text-error"></p>
 <!-- Submit Button -->
 <button class="w-full bg-primary-container text-on-primary font-title-lg text-title-lg py-sm rounded-lg hover:bg-primary transition-colors active:scale-[0.98] duration-150 flex items-center justify-center gap-xs" type="submit">
                 Ingresar
@@ -168,46 +166,86 @@
 <!-- Background decorative element for high-end feel -->
 <div class="fixed inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-surface-variant/40 via-surface to-surface pointer-events-none"></div>
 <script>
-  function ejecutarLoginSimulado(event) {
-    if (event) event.preventDefault();
-
-    const emailInput = document.querySelector('input[type="email"]') || document.querySelector('input[name="email"]');
-    const email = emailInput ? emailInput.value.trim().toLowerCase() : '';
-
-    let rol = 'propietario';
-    let nombre = 'Camila T.';
-    let destino = '../propietario/dashboardpropietario.html';
-
-    if (email.includes('admin')) {
-      rol = 'admin';
-      nombre = 'Admin EspaciosChile';
-      destino = '../admin/moderaciondeespacios.html';
-    } else if (email.includes('cliente') || email.includes('arrendatario')) {
-      rol = 'cliente';
-      nombre = 'Camila (Cliente)';
-      destino = '../explorer/buscadorespacios.html';
+  // Prototipo visual: este formulario NO autentica credenciales reales.
+  // Las cuentas de prueba se reconocen solo por el correo escrito.
+  const CUENTAS_DEMO = {
+    'propietario@espacioschile.cl': {
+      rol: 'PROPIETARIO', nombre: 'Propietario de prueba',
+      destino: '../propietario/dashboardpropietario.html'
+    },
+    'admin@espacioschile.cl': {
+      rol: 'ADMIN', nombre: 'Administrador de prueba',
+      destino: '../admin/moderaciondeespacios.html'
     }
+  };
 
+  function destinoPendiente() {
+    const solicitado = new URLSearchParams(window.location.search).get('next');
+    // Solo se admiten destinos internos específicos, nunca URLs arbitrarias.
+    const permitidos = {
+      publicar: '../publicar/publicarespacio.html',
+      actividad: '../cliente/mi-actividad.html',
+      buscar: '../explorer/buscadorespacios.html'
+    };
+    return permitidos[solicitado] || null;
+  }
+
+  function ejecutarLoginSimulado(event) {
+    event.preventDefault();
+    const email = document.getElementById('email').value.trim().toLowerCase();
+    const password = document.getElementById('password').value;
+    const mensaje = document.getElementById('mensaje-login');
+    if (!email || !password) {
+      mensaje.textContent = 'Ingresa un correo y una contraseña para continuar.';
+      mensaje.classList.remove('hidden');
+      return false;
+    }
+    mensaje.classList.add('hidden');
+
+    // Todas las otras direcciones son clientes en esta DEMO.
+    let registrada = null;
+    try {
+      const cuentas = JSON.parse(localStorage.getItem('espacioschile_demo_accounts') || '{}');
+      registrada = cuentas && Object.prototype.hasOwnProperty.call(cuentas, email) ? cuentas[email] : null;
+    } catch (_) { registrada = null; }
+    const cuenta = CUENTAS_DEMO[email] || {
+      rol: 'CLIENTE',
+      nombre: registrada && typeof registrada.nombre === 'string' ? registrada.nombre : email.split('@')[0],
+      destino: '../cliente/mi-actividad.html'
+    };
+    // Recuperar habilitación voluntaria guardada por la demo para este correo.
+    // No aplica a ADMIN, que conserva su rol interno separado.
+    let propietarioHabilitado = false;
+    try {
+      const habilitados = JSON.parse(localStorage.getItem('espacioschile_demo_propietarios') || '{}');
+      propietarioHabilitado = habilitados[email] === true;
+    } catch (_) { /* Sin habilitación previa */ }
+    const rolEfectivo = cuenta.rol === 'CLIENTE' && propietarioHabilitado ? 'PROPIETARIO' : cuenta.rol;
     const sesion = {
       isLoggedIn: true,
-      email: email || 'propietario@espacioschile.cl',
-      nombre: nombre,
-      rol: rol
+      email,
+      nombre: cuenta.nombre,
+      rol: rolEfectivo,
+      propietarioHabilitado: rolEfectivo === 'PROPIETARIO'
     };
-
-    // Guardar en localStorage
     localStorage.setItem('espacioschile_user', JSON.stringify(sesion));
 
-    // Redirigir al destino
+    // Un cliente puede volver al Paso 1 y habilitar voluntariamente
+    // las funciones de propietario en su cuenta (sin crear otra cuenta).
+    const pendiente = destinoPendiente();
+    const destinoBase = rolEfectivo === 'PROPIETARIO' ? '../propietario/dashboardpropietario.html' : cuenta.destino;
+    const destino = cuenta.rol === 'ADMIN' ? cuenta.destino : (pendiente || destinoBase);
     window.location.href = destino;
     return false;
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
-    const form = document.querySelector('form');
-    if (form) {
-      form.onsubmit = ejecutarLoginSimulado;
-    }
+  document.getElementById('toggle-password').addEventListener('click', () => {
+    const campo = document.getElementById('password');
+    const visible = campo.type === 'text';
+    campo.type = visible ? 'password' : 'text';
+    const boton = document.getElementById('toggle-password');
+    boton.setAttribute('aria-label', visible ? 'Mostrar contraseña' : 'Ocultar contraseña');
+    boton.querySelector('.material-symbols-outlined').textContent = visible ? 'visibility_off' : 'visibility';
   });
 </script>
 

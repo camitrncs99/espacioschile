@@ -119,10 +119,10 @@
 <!-- Header -->
 <div class="mb-md">
 <h2 class="font-headline-md text-headline-md text-on-surface mb-xs">Recuperar Contraseña</h2>
-<p class="font-body-md text-body-md text-on-surface-variant">Ingresa tu correo electrónico asociado a tu cuenta y te enviaremos las instrucciones para restablecer tu contraseña.</p>
+<p class="font-body-md text-body-md text-on-surface-variant">Ingresa el correo electrónico asociado a tu cuenta para solicitar el restablecimiento de contraseña.</p>
 </div>
 <!-- Form -->
-<form class="space-y-md" method="POST">
+<form id="recovery-form" class="space-y-md">
 <!-- Email Input -->
 <div>
 <label class="block font-label-md text-label-md text-on-surface-variant mb-xs uppercase tracking-wider" for="email">Correo Electrónico</label>
@@ -139,6 +139,7 @@
 <span class="material-symbols-outlined" data-icon="arrow_forward">arrow_forward</span>
 </button>
 </form>
+<div id="recovery-status" role="status" aria-live="polite" class="hidden mt-md rounded-lg border border-outline-variant bg-surface-container-low p-sm text-sm text-on-surface"></div>
 <!-- Back to Login -->
 <div class="mt-lg text-center">
 <a class="inline-flex items-center gap-xs font-body-md text-body-md text-surface-tint hover:text-primary transition-colors group" href="login.html">
@@ -156,17 +157,25 @@
 <div class="w-12 h-12 bg-on-primary/20 backdrop-blur-sm rounded-lg flex items-center justify-center mb-md border border-on-primary/30">
 <span class="material-symbols-outlined text-on-primary" data-icon="lock_reset" style="font-variation-settings: 'FILL' 1;">lock_reset</span>
 </div>
-<h3 class="font-title-lg text-title-lg mb-xs">Acceso Seguro Garantizado</h3>
-<p class="font-body-md text-body-md opacity-80">Protegemos tu información con los más altos estándares de seguridad en gestión inmobiliaria. Tu cuenta y datos están seguros con nosotros.</p>
+<h3 class="font-title-lg text-title-lg mb-xs">Recupera el acceso a tu cuenta</h3>
+<p class="font-body-md text-body-md opacity-80">Para proteger tu cuenta, el restablecimiento real de contraseña requerirá una solicitud verificada por correo electrónico.</p>
 </div>
 </div>
 </div>
 </div>
 <script>
-    document.querySelector('form').addEventListener('submit', (event) => {
+    // Prototipo frontend: no envía correos ni modifica contraseñas.
+    const recoveryForm = document.getElementById('recovery-form');
+    const recoveryStatus = document.getElementById('recovery-status');
+
+    recoveryForm.addEventListener('submit', (event) => {
         event.preventDefault();
-        alert('Si el correo está asociado a una cuenta, recibirás instrucciones para restablecer tu contraseña.');
-        window.location.href = 'login.html';
+        const emailInput = document.getElementById('email');
+        emailInput.value = emailInput.value.trim();
+        if (!recoveryForm.reportValidity()) return;
+
+        recoveryStatus.textContent = 'Solicitud de demostración registrada en esta pantalla. No se ha enviado ningún correo ni se ha cambiado la contraseña. El envío real se implementará cuando conectemos el backend.';
+        recoveryStatus.classList.remove('hidden');
     });
 </script>
 <div id="snapdom-sandbox" data-snapdom-sandbox="true" aria-hidden="true" style="position: absolute; left: -9999px; top: -9999px; width: 0px; height: 0px; overflow: hidden;"></div></body></html>
