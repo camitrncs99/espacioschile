@@ -2,14 +2,16 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { TransactionsService } from './transactions.service';
 import { TransactionsController } from './transactions.controller';
-import { Transaction } from './entities/transaction.entity';
+import { Pago } from './entities/transaction.entity';
+import { Comprobante } from './entities/receipt.entity';
 import { AuthModule } from '../auth/auth.module';
 import { BookingsModule } from '../bookings/bookings.module';
-import { Booking } from '../bookings/entities/booking.entity';
+import { SolicitudArriendo } from '../bookings/entities/booking.entity';
+import { Reserva } from '../bookings/entities/reservation.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Transaction, Booking]),
+    TypeOrmModule.forFeature([Pago, Comprobante, SolicitudArriendo, Reserva]),
     AuthModule,
     BookingsModule,
   ],

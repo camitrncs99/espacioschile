@@ -6,9 +6,12 @@ import {
   IsArray,
   Min,
   IsNotEmpty,
+  IsUUID,
+  ArrayMinSize,
+  ArrayMaxSize,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { SpaceCategory, PricingModality } from '../entities/space.entity';
+import { PricingModality } from '../entities/publication.entity';
 
 export class CreateSpaceDto {
   @IsNotEmpty({ message: 'El título es obligatorio' })
@@ -19,21 +22,19 @@ export class CreateSpaceDto {
   @IsString()
   description: string;
 
-  @IsEnum(SpaceCategory)
-  category: SpaceCategory;
-
-  @IsNotEmpty({ message: 'La subcategoría es obligatoria' })
-  @IsString()
-  subCategory: string;
-
-  @Type(() => Number)
-  @IsNumber()
-  @Min(1)
-  surfaceM2: number;
+  @IsUUID('4', { message: 'El tipo de espacio debe ser un UUID válido' })
+  tipoId: string;
 
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
+  @Min(1)
+  surfaceM2?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(1)
   capacityPeople?: number;
 
   @IsNotEmpty()
@@ -46,7 +47,7 @@ export class CreateSpaceDto {
 
   @IsOptional()
   @IsString()
-  region?: string = 'Metropolitana';
+  region?: string = 'Región Metropolitana';
 
   @Type(() => Number)
   @IsNumber()
@@ -59,28 +60,24 @@ export class CreateSpaceDto {
   @IsEnum(PricingModality)
   pricingMode: PricingModality;
 
-  @IsOptional()
   @Type(() => Number)
   @IsNumber()
-  pricePerHour?: number;
+  @Min(1)
+  unitPrice: number;
 
   @IsOptional()
-  @Type(() => Number)
-  @IsNumber()
-  pricePerDay?: number;
-
-  @IsOptional()
-  @Type(() => Number)
-  @IsNumber()
-  pricePerMonth?: number;
+  @IsString()
+  condiciones?: string;
 
   @IsOptional()
   @IsArray()
-  @IsString({ each: true })
-  amenities?: string[];
+  @IsUUID('4', { each: true })
+  amenityIds?: string[];
 
   @IsOptional()
   @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(5)
   @IsString({ each: true })
   images?: string[];
 }

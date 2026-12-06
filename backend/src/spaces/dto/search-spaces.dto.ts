@@ -1,6 +1,6 @@
 import { IsOptional, IsString, IsEnum, IsNumber, Min } from 'class-validator';
 import { Type } from 'class-transformer';
-import { SpaceCategory } from '../entities/space.entity';
+import { PricingModality } from '../entities/publication.entity';
 
 export class SearchSpacesDto {
   @IsOptional()
@@ -8,12 +8,16 @@ export class SearchSpacesDto {
   commune?: string;
 
   @IsOptional()
-  @IsEnum(SpaceCategory)
-  category?: SpaceCategory;
+  @IsString()
+  category?: string;
 
   @IsOptional()
   @IsString()
   subCategory?: string;
+
+  @IsOptional()
+  @IsEnum(PricingModality)
+  pricingMode?: PricingModality;
 
   @IsOptional()
   @Type(() => Number)
@@ -21,7 +25,6 @@ export class SearchSpacesDto {
   @Min(0)
   maxPrice?: number;
 
-  // Parámetros para búsqueda espacial (PostGIS)
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
@@ -35,6 +38,6 @@ export class SearchSpacesDto {
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
-  @Min(100) // Mínimo 100 metros
-  radiusMeters?: number = 5000; // Por defecto 5 km (5.000 metros)
+  @Min(100)
+  radiusMeters?: number = 5000;
 }

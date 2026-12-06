@@ -3,69 +3,95 @@ import {
   PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
-  UpdateDateColumn,
+  OneToMany,
+  OneToOne,
+  Index,
 } from 'typeorm';
+import { UsuarioRol } from './user-role.entity';
+import { Perfil } from './profile.entity';
+import { VerificacionIdentidad } from './identity-verification.entity';
+import { TokenRecuperacion } from './recovery-token.entity';
 
-export enum UserRole {
-  CLIENTE = 'CLIENTE',
-  PROPIETARIO = 'PROPIETARIO',
-  ADMIN = 'ADMIN',
+export enum AccountStatus {
+  ACTIVA = 'ACTIVA',
+  SUSPENDIDA = 'SUSPENDIDA',
 }
 
 export enum KycStatus {
-  NO_INICIADO = 'NO_INICIADO',
-  PENDIENTE_REVISION = 'PENDIENTE_REVISION',
-  APROBADO = 'APROBADO',
+  NO_VERIFICADO = 'NO_VERIFICADO',
+  EN_VERIFICACION = 'EN_VERIFICACION',
+  VERIFICADO = 'VERIFICADO',
   RECHAZADO = 'RECHAZADO',
+  REVOCADA = 'REVOCADA',
 }
 
-@Entity({ name: 'users' })
-export class User {
-  @PrimaryGeneratedColumn('uuid')
+@Entity({ name: 'usuarios' })
+@Index('idx_usuarios_estado_cuenta', ['estadoCuenta'])
+@Index('idx_usuarios_estado_verificacion', ['estadoVerificacion'])
+export class Usuario {
+  @PrimaryGeneratedColumn('uuid', { name: 'id_usuario' })
   id: string;
 
-  @Column({ unique: true, length: 255 })
-  email: string;
-
-  @Column({ name: 'password_hash', length: 255 })
-  passwordHash: string;
-
-  @Column({ name: 'first_name', length: 100 })
-  firstName: string;
-
-  @Column({ name: 'last_name', length: 100 })
-  lastName: string;
-
-  @Column({ unique: true, length: 12 })
+  @Column({ type: 'varchar', length: 12, unique: true })
   rut: string;
 
-  @Column({ length: 20, nullable: true })
-  phone: string;
+  @Column({ type: 'varchar', length: 100 })
+  nombres: string;
+
+  @Column({ type: 'varchar', length: 120 })
+  apellidos: string;
+
+  @Column({ type: 'varchar', length: 254, unique: true })
+  email: string;
+
+  @Column({ name: 'password_hash', type: 'varchar', length: 255 })
+  passwordHash: string;
+
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  telefono: string | null;
+
+  @Column({ type: 'varchar', length: 40, nullable: true })
+  genero: string | null;
+
+  @Column({ type: 'varchar', length: 80 })
+  nacionalidad: string;
+
+  @Column({ name: 'fecha_nacimiento', type: 'date' })
+  fechaNacimiento: string;
 
   @Column({
-    type: 'enum',
-    enum: UserRole,
-    default: UserRole.CLIENTE,
+    name: 'estado_cuenta',
+    type: 'varchar',
+    length: 20,
+    default: AccountStatus.ACTIVA,
   })
-  role: UserRole;
+  estadoCuenta: AccountStatus;
 
   @Column({
-    name: 'kyc_status',
-    type: 'enum',
-    enum: KycStatus,
-    default: KycStatus.NO_INICIADO,
+    name: 'estado_verificacion',
+    type: 'varchar',
+    length: 20,
+    default: KycStatus.NO_VERIFICADO,
   })
-  kycStatus: KycStatus;
+  estadoVerificacion: KycStatus;
 
-  @Column({ name: 'kyc_verified_at', type: 'timestamp with time zone', nullable: true })
-  kycVerifiedAt: Date;
+  @Column({ name: 'terminos_aceptados_en', type: 'timestamptz' })
+  terminosAceptadosEn: Date;
 
-  @Column({ name: 'avatar_url', type: 'text', nullable: true })
-  avatarUrl: string;
+  @CreateDateColumn({ name: 'fecha_registro', type: 'timestamptz' })
+  fechaRegistro: Date;
 
-  @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone' })
-  createdAt: Date;
+  @OneToMany(() => UsuarioRol, (usuarioRol) => usuarioRol.usuario)
+  usuarioRoles: UsuarioRol[];
 
-  @UpdateDateColumn({ name: 'updated_at', type: 'timestamp with time zone' })
-  updatedAt: Date;
+  @OneToOne(() => Perfil, (perfil) => perfil.usuario)
+  perfil: Perfil;
+
+  @OneToMany(() => VerificacionIdentidad, (verificacion) => verificacion.usuario)
+  verificaciones: VerificacionIdentidad[];
+
+  @OneToMany(() => TokenRecuperacion, (token) => token.usuario)
+  tokensRecuperacion: TokenRecuperacion[];
 }
+
+export { Usuario as User };

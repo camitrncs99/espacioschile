@@ -1,19 +1,26 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, Unique } from 'typeorm';
-import { Space } from './space.entity';
+import { Entity, PrimaryColumn, ManyToOne, JoinColumn } from 'typeorm';
+import { Espacio } from './space.entity';
+import { Amenidad } from './amenity.entity';
 
-@Entity({ name: 'space_amenities' })
-@Unique(['spaceId', 'amenityKey'])
-export class SpaceAmenity {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
+@Entity({ name: 'espacio_amenidades' })
+export class EspacioAmenidad {
+  @PrimaryColumn({ name: 'espacio_id', type: 'uuid' })
+  espacioId: string;
 
-  @Column({ name: 'space_id', type: 'uuid' })
-  spaceId: string;
+  @PrimaryColumn({ name: 'amenidad_id', type: 'uuid' })
+  amenidadId: string;
 
-  @Column({ name: 'amenity_key', length: 50 })
-  amenityKey: string;
+  @ManyToOne(() => Espacio, (espacio) => espacio.espacioAmenidades, {
+    onDelete: 'CASCADE',
+  })
+  @JoinColumn({ name: 'espacio_id', referencedColumnName: 'id' })
+  espacio: Espacio;
 
-  @ManyToOne(() => Space, (space) => space.amenities, { onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'space_id' })
-  space: Space;
+  @ManyToOne(() => Amenidad, (amenidad) => amenidad.espacioAmenidades, {
+    onDelete: 'RESTRICT',
+  })
+  @JoinColumn({ name: 'amenidad_id', referencedColumnName: 'id' })
+  amenidad: Amenidad;
 }
+
+export { EspacioAmenidad as SpaceAmenity };

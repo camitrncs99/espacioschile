@@ -2,14 +2,26 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { SpacesService } from './spaces.service';
 import { SpacesController } from './spaces.controller';
-import { Space } from './entities/space.entity';
-import { SpaceImage } from './entities/space-image.entity';
-import { SpaceAmenity } from './entities/space-amenity.entity';
+import { Espacio } from './entities/space.entity';
+import { Publicacion } from './entities/publication.entity';
+import { Fotografia } from './entities/space-image.entity';
+import { EspacioAmenidad } from './entities/space-amenity.entity';
+import { Amenidad } from './entities/amenity.entity';
+import { TipoEspacio } from './entities/space-type.entity';
+import { Categoria } from './entities/category.entity';
 import { AuthModule } from '../auth/auth.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Space, SpaceImage, SpaceAmenity]),
+    TypeOrmModule.forFeature([
+      Espacio,
+      Publicacion,
+      Fotografia,
+      EspacioAmenidad,
+      Amenidad,
+      TipoEspacio,
+      Categoria,
+    ]),
     AuthModule,
   ],
   controllers: [SpacesController],

@@ -1,8 +1,13 @@
-import { Injectable, UnauthorizedException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  UnauthorizedException,
+  BadRequestException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { UsersService } from '../users/users.service';
 import { RegisterDto, LoginDto } from './dto/auth.dto';
+import { RoleName } from '../users/entities/role.entity';
 
 @Injectable()
 export class AuthService {
@@ -23,22 +28,31 @@ export class AuthService {
     const user = await this.usersService.create({
       email: registerDto.email,
       passwordHash,
-      firstName: registerDto.firstName,
-      lastName: registerDto.lastName,
+      nombres: registerDto.firstName,
+      apellidos: registerDto.lastName,
       rut: registerDto.rut,
-      phone: registerDto.phone,
-      role: registerDto.role,
+      telefono: registerDto.phone,
+      genero: registerDto.gender,
+      nacionalidad: registerDto.nationality || 'Chilena',
+      fechaNacimiento: registerDto.birthDate || '1995-01-01',
+      terminosAceptadosEn: new Date(),
     });
 
-    const payload = { sub: user.id, email: user.email, role: user.role };
+    const roles = (user.usuarioRoles || [])
+      .map((ur) => ur.rol?.nombre)
+      .filter(Boolean);
+    const primaryRole = roles[0] || RoleName.CLIENTE;
+    const payload = { sub: user.id, email: user.email, roles };
+
     return {
       user: {
         id: user.id,
         email: user.email,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        role: user.role,
-        kycStatus: user.kycStatus,
+        firstName: user.nombres,
+        lastName: user.apellidos,
+        role: primaryRole,
+        roles,
+        kycStatus: user.estadoVerificacion,
       },
       accessToken: await this.jwtService.signAsync(payload),
     };
@@ -55,15 +69,25 @@ export class AuthService {
       throw new UnauthorizedException('Credenciales inválidas');
     }
 
-    const payload = { sub: user.id, email: user.email, role: user.role };
+    const roles = (user.usuarioRoles || [])
+      .map((ur) => ur.rol?.nombre)
+      .filter(Boolean);
+    const primaryRole = roles.includes(RoleName.ADMINISTRADOR)
+      ? RoleName.ADMINISTRADOR
+      : roles.includes(RoleName.PROPIETARIO)
+        ? RoleName.PROPIETARIO
+        : RoleName.CLIENTE;
+    const payload = { sub: user.id, email: user.email, roles };
+
     return {
       user: {
         id: user.id,
         email: user.email,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        role: user.role,
-        kycStatus: user.kycStatus,
+        firstName: user.nombres,
+        lastName: user.apellidos,
+        role: primaryRole,
+        roles,
+        kycStatus: user.estadoVerificacion,
       },
       accessToken: await this.jwtService.signAsync(payload),
     };

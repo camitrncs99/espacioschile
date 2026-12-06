@@ -1,15 +1,37 @@
-import { IsDateString, IsEnum, IsNotEmpty, IsString, IsUUID } from 'class-validator';
-import { BookingStatus } from '../entities/booking.entity';
+import {
+  IsDateString,
+  IsEnum,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Min,
+} from 'class-validator';
+import { Type } from 'class-transformer';
+import { BookingRequestStatus } from '../entities/booking.entity';
 
 export class CreateBookingDto {
-  @IsUUID('4', { message: 'El ID del espacio debe ser un UUID válido' })
-  spaceId: string;
+  @IsUUID('4', { message: 'El ID de la publicación debe ser un UUID válido' })
+  publicacionId: string;
 
-  @IsDateString({}, { message: 'La fecha de inicio debe tener formato ISO válido' })
+  @IsDateString(
+    {},
+    { message: 'La fecha de inicio debe tener formato ISO válido' },
+  )
   startDate: string;
 
-  @IsDateString({}, { message: 'La fecha de fin debe tener formato ISO válido' })
+  @IsDateString(
+    {},
+    { message: 'La fecha de fin debe tener formato ISO válido' },
+  )
   endDate: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  cantidadUnidades?: number;
 
   @IsNotEmpty({ message: 'El propósito del arriendo es obligatorio' })
   @IsString()
@@ -17,8 +39,12 @@ export class CreateBookingDto {
 }
 
 export class UpdateBookingStatusDto {
-  @IsEnum(BookingStatus, {
-    message: 'El nuevo estado debe ser APROBADA_POR_PROPIETARIO o RECHAZADA',
+  @IsEnum(BookingRequestStatus, {
+    message: 'El nuevo estado debe ser APROBADA o RECHAZADA',
   })
-  status: BookingStatus;
+  status: BookingRequestStatus;
+
+  @IsOptional()
+  @IsString()
+  motivoRechazo?: string;
 }

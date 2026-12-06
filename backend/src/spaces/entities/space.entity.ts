@@ -2,104 +2,84 @@ import {
   Entity,
   PrimaryGeneratedColumn,
   Column,
-  CreateDateColumn,
-  UpdateDateColumn,
-  Index,
+  ManyToOne,
   OneToMany,
+  OneToOne,
+  JoinColumn,
+  Index,
 } from 'typeorm';
 import { Point } from 'geojson';
-import { SpaceImage } from './space-image.entity';
-import { SpaceAmenity } from './space-amenity.entity';
+import { Usuario } from '../../users/entities/user.entity';
+import { TipoEspacio } from './space-type.entity';
+import { EspacioAmenidad } from './space-amenity.entity';
+import { Publicacion } from './publication.entity';
+import { DisponibilidadHabitual } from './habitual-availability.entity';
+import { BloqueoExcepcional } from './exceptional-block.entity';
 
-export enum SpaceCategory {
-  CERRADO = 'CERRADO',
-  ABIERTO = 'ABIERTO',
-}
-
-export enum PricingModality {
-  HORA = 'HORA',
-  DIA = 'DIA',
-  MES = 'MES',
-  FLEXIBLE = 'FLEXIBLE',
-}
-
-@Entity({ name: 'spaces' })
-export class Space {
-  @PrimaryGeneratedColumn('uuid')
+@Entity({ name: 'espacios' })
+@Index('idx_espacios_ubicacion_gist', ['ubicacion'], { spatial: true })
+@Index('idx_espacios_propietario', ['propietarioId'])
+@Index('idx_espacios_tipo', ['tipoId'])
+@Index('idx_espacios_region_comuna', ['region', 'comuna'])
+export class Espacio {
+  @PrimaryGeneratedColumn('uuid', { name: 'id_espacio' })
   id: string;
 
-  @Column({ name: 'owner_id', type: 'uuid' })
-  ownerId: string;
+  @Column({ name: 'propietario_id', type: 'uuid' })
+  propietarioId: string;
 
-  @Column({ length: 200 })
-  title: string;
+  @Column({ name: 'tipo_id', type: 'uuid' })
+  tipoId: string;
 
-  @Column('text')
-  description: string;
-
-  @Column({
-    type: 'enum',
-    enum: SpaceCategory,
-  })
-  category: SpaceCategory;
-
-  @Column({ name: 'sub_category', length: 100 })
-  subCategory: string;
-
-  @Column({ name: 'surface_m2', type: 'numeric', precision: 8, scale: 2 })
-  surfaceM2: number;
-
-  @Column({ name: 'capacity_people', type: 'int', nullable: true })
-  capacityPeople: number;
-
-  @Column({ name: 'address_street', length: 255 })
-  addressStreet: string;
-
-  @Column({ length: 100 })
-  commune: string;
-
-  @Column({ length: 100, default: 'Metropolitana' })
+  @Column({ type: 'varchar', length: 80 })
   region: string;
 
-  @Index({ spatial: true })
+  @Column({ type: 'varchar', length: 80 })
+  comuna: string;
+
+  @Column({ name: 'direccion_privada', type: 'text' })
+  direccionPrivada: string;
+
   @Column({
-    type: 'geometry',
+    type: 'geography',
     spatialFeatureType: 'Point',
     srid: 4326,
   })
-  location: Point;
+  ubicacion: Point;
 
   @Column({
-    name: 'pricing_mode',
-    type: 'enum',
-    enum: PricingModality,
+    name: 'superficie_m2',
+    type: 'numeric',
+    precision: 10,
+    scale: 2,
+    nullable: true,
   })
-  pricingMode: PricingModality;
+  superficieM2: number | null;
 
-  @Column({ name: 'price_per_hour', type: 'numeric', precision: 12, scale: 2, nullable: true })
-  pricePerHour: number;
+  @Column({ type: 'integer', nullable: true })
+  capacidad: number | null;
 
-  @Column({ name: 'price_per_day', type: 'numeric', precision: 12, scale: 2, nullable: true })
-  pricePerDay: number;
+  @ManyToOne(() => Usuario, { onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'propietario_id', referencedColumnName: 'id' })
+  propietario: Usuario;
 
-  @Column({ name: 'price_per_month', type: 'numeric', precision: 12, scale: 2, nullable: true })
-  pricePerMonth: number;
+  @ManyToOne(() => TipoEspacio, (tipo) => tipo.espacios, {
+    onDelete: 'RESTRICT',
+  })
+  @JoinColumn({ name: 'tipo_id', referencedColumnName: 'id' })
+  tipo: TipoEspacio;
 
-  @Column({ name: 'is_published', type: 'boolean', default: false })
-  isPublished: boolean;
+  @OneToMany(() => EspacioAmenidad, (ea) => ea.espacio, { cascade: true })
+  espacioAmenidades: EspacioAmenidad[];
 
-  @Column({ name: 'is_moderated', type: 'boolean', default: false })
-  isModerated: boolean;
+  @OneToOne(() => Publicacion, (publicacion) => publicacion.espacio)
+  publicacion: Publicacion;
 
-  @OneToMany(() => SpaceImage, (image) => image.space, { cascade: true })
-  images: SpaceImage[];
+  @OneToMany(() => DisponibilidadHabitual, (disp) => disp.espacio)
+  disponibilidadesHabituales: DisponibilidadHabitual[];
 
-  @OneToMany(() => SpaceAmenity, (amenity) => amenity.space, { cascade: true })
-  amenities: SpaceAmenity[];
-
-  @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone' })
-  createdAt: Date;
-
-  @UpdateDateColumn({ name: 'updated_at', type: 'timestamp with time zone' })
-  updatedAt: Date;
+  @OneToMany(() => BloqueoExcepcional, (bloqueo) => bloqueo.espacio)
+  bloqueosExcepcionales: BloqueoExcepcional[];
 }
+
+export { Espacio as Space };

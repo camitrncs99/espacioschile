@@ -5,156 +5,197 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, Between, Not, In } from 'typeorm';
-import { Booking, BookingStatus } from './entities/booking.entity';
-import { Space, PricingModality } from '../spaces/entities/space.entity';
-import { User } from '../users/entities/user.entity';
+import { Repository } from 'typeorm';
+import {
+  SolicitudArriendo,
+  BookingRequestStatus,
+} from './entities/booking.entity';
+import { Retencion, HoldStatus } from './entities/hold.entity';
+import { Reserva, ReservationStatus } from './entities/reservation.entity';
+import {
+  Publicacion,
+  PricingModality,
+  PublicationStatus,
+} from '../spaces/entities/publication.entity';
+import { Usuario } from '../users/entities/user.entity';
 import { CreateBookingDto, UpdateBookingStatusDto } from './dto/booking.dto';
 
 @Injectable()
 export class BookingsService {
   constructor(
-    @InjectRepository(Booking)
-    private readonly bookingsRepository: Repository<Booking>,
-    @InjectRepository(Space)
-    private readonly spacesRepository: Repository<Space>,
+    @InjectRepository(SolicitudArriendo)
+    private readonly requestsRepository: Repository<SolicitudArriendo>,
+    @InjectRepository(Retencion)
+    private readonly holdsRepository: Repository<Retencion>,
+    @InjectRepository(Reserva)
+    private readonly reservationsRepository: Repository<Reserva>,
+    @InjectRepository(Publicacion)
+    private readonly publicationsRepository: Repository<Publicacion>,
   ) {}
 
-  async create(createDto: CreateBookingDto, client: User): Promise<Booking> {
-    const space = await this.spacesRepository.findOne({
-      where: { id: createDto.spaceId, isPublished: true, isModerated: true },
+  async create(
+    createDto: CreateBookingDto,
+    client: Usuario,
+  ): Promise<SolicitudArriendo> {
+    const publicacion = await this.publicationsRepository.findOne({
+      where: {
+        id: createDto.publicacionId,
+        estado: PublicationStatus.APROBADA,
+      },
+      relations: ['espacio'],
     });
 
-    if (!space) {
-      throw new NotFoundException('El espacio solicitado no existe o no está publicado');
+    if (!publicacion || !publicacion.espacio) {
+      throw new NotFoundException(
+        'La publicación solicitada no existe o no está aprobada',
+      );
     }
 
-    if (space.ownerId === client.id) {
-      throw new BadRequestException('No puedes solicitar una reserva de tu propio espacio');
+    if (publicacion.espacio.propietarioId === client.id) {
+      throw new BadRequestException(
+        'No puedes solicitar una reserva de tu propio espacio',
+      );
     }
 
     const start = new Date(createDto.startDate);
     const end = new Date(createDto.endDate);
 
     if (start >= end) {
-      throw new BadRequestException('La fecha de fin debe ser posterior a la fecha de inicio');
+      throw new BadRequestException(
+        'La fecha de fin debe ser posterior a la fecha de inicio',
+      );
     }
 
     if (start < new Date()) {
-      throw new BadRequestException('No se pueden agendar reservas en fechas pasadas');
+      throw new BadRequestException(
+        'No se pueden agendar reservas en fechas pasadas',
+      );
     }
 
-    // 1. Validar solapamiento con reservas confirmadas o ya aprobadas
-    const conflictingBooking = await this.bookingsRepository
-      .createQueryBuilder('booking')
-      .where('booking.space_id = :spaceId', { spaceId: space.id })
-      .andWhere('booking.status IN (:...activeStatuses)', {
+    const conflictingReservation = await this.reservationsRepository
+      .createQueryBuilder('reserva')
+      .where('reserva.espacio_id = :espacioId', {
+        espacioId: publicacion.espacioId,
+      })
+      .andWhere('reserva.estado IN (:...activeStatuses)', {
         activeStatuses: [
-          BookingStatus.CONFIRMADA_PAGADA,
-          BookingStatus.APROBADA_POR_PROPIETARIO,
+          ReservationStatus.CONFIRMADA,
+          ReservationStatus.FINALIZADA,
         ],
       })
-      .andWhere('booking.start_date < :end AND booking.end_date > :start', {
+      .andWhere('reserva.inicio < :end AND reserva.fin > :start', {
         start,
         end,
       })
       .getOne();
 
-    if (conflictingBooking) {
+    if (conflictingReservation) {
       throw new BadRequestException(
         'El espacio ya se encuentra reservado en el rango de fechas seleccionado',
       );
     }
 
-    // 2. Cálculo dinámico de tarifa según la modalidad
-    let totalAmount = 0;
-    const diffHours = (end.getTime() - start.getTime()) / (1000 * 60 * 60);
+    const conflictingHold = await this.holdsRepository
+      .createQueryBuilder('retencion')
+      .where('retencion.espacio_id = :espacioId', {
+        espacioId: publicacion.espacioId,
+      })
+      .andWhere('retencion.estado = :estado', { estado: HoldStatus.VIGENTE })
+      .andWhere('retencion.inicio < :end AND retencion.fin > :start', {
+        start,
+        end,
+      })
+      .getOne();
 
-    if (space.pricingMode === PricingModality.HORA) {
-      if (!space.pricePerHour) {
-        throw new BadRequestException('El espacio no tiene tarifa configurada por hora');
-      }
-      totalAmount = Math.ceil(diffHours) * Number(space.pricePerHour);
-    } else if (space.pricingMode === PricingModality.DIA) {
-      if (!space.pricePerDay) {
-        throw new BadRequestException('El espacio no tiene tarifa configurada por día');
-      }
-      const diffDays = Math.max(1, Math.ceil(diffHours / 24));
-      totalAmount = diffDays * Number(space.pricePerDay);
-    } else if (space.pricingMode === PricingModality.MES) {
-      if (!space.pricePerMonth) {
-        throw new BadRequestException('El espacio no tiene tarifa configurada por mes');
-      }
-      const diffMonths = Math.max(1, Math.ceil(diffHours / (24 * 30)));
-      totalAmount = diffMonths * Number(space.pricePerMonth);
-    } else {
-      // Flexible o por defecto cálculo diario
-      totalAmount = Math.max(1, Math.ceil(diffHours / 24)) * Number(space.pricePerDay || 50000);
-    }
-
-    // Comisión de intermediación de la plataforma (10%)
-    const platformCommission = Math.round(totalAmount * 0.1);
-
-    const booking = this.bookingsRepository.create({
-      spaceId: space.id,
-      clientId: client.id,
-      startDate: start,
-      endDate: end,
-      purpose: createDto.purpose,
-      totalAmount,
-      platformCommission,
-      status: BookingStatus.PENDIENTE_APROBACION,
-    });
-
-    return await this.bookingsRepository.save(booking);
-  }
-
-  // Listar reservas realizadas por el cliente actual
-  async findMyBookings(client: User): Promise<Booking[]> {
-    return await this.bookingsRepository.find({
-      where: { clientId: client.id },
-      relations: ['space'],
-      order: { createdAt: 'DESC' },
-    });
-  }
-
-  // Listar solicitudes recibidas para los espacios de un propietario
-  async findOwnerRequests(owner: User): Promise<Booking[]> {
-    return await this.bookingsRepository
-      .createQueryBuilder('booking')
-      .innerJoinAndSelect('booking.space', 'space')
-      .innerJoinAndSelect('booking.client', 'client')
-      .where('space.owner_id = :ownerId', { ownerId: owner.id })
-      .orderBy('booking.created_at', 'DESC')
-      .getMany();
-  }
-
-  // Modificar estado (Aprobar / Rechazar por el dueño)
-  async updateStatus(
-    id: string,
-    updateDto: UpdateBookingStatusDto,
-    owner: User,
-  ): Promise<Booking> {
-    const booking = await this.bookingsRepository.findOne({
-      where: { id },
-      relations: ['space'],
-    });
-
-    if (!booking) {
-      throw new NotFoundException('Reserva no encontrada');
-    }
-
-    if (booking.space.ownerId !== owner.id) {
-      throw new ForbiddenException('No tienes permiso para gestionar esta reserva');
-    }
-
-    if (booking.status !== BookingStatus.PENDIENTE_APROBACION) {
+    if (conflictingHold) {
       throw new BadRequestException(
-        `No se puede cambiar el estado de una reserva que ya está en ${booking.status}`,
+        'El espacio tiene una retención temporal vigente en el rango seleccionado',
       );
     }
 
-    booking.status = updateDto.status;
-    return await this.bookingsRepository.save(booking);
+    const diffHours = (end.getTime() - start.getTime()) / (1000 * 60 * 60);
+    let cantidadUnidades = createDto.cantidadUnidades || 1;
+    if (!createDto.cantidadUnidades) {
+      if (publicacion.modalidad === PricingModality.HORA) {
+        cantidadUnidades = Math.max(1, Math.ceil(diffHours));
+      } else if (publicacion.modalidad === PricingModality.DIA) {
+        cantidadUnidades = Math.max(1, Math.ceil(diffHours / 24));
+      } else if (publicacion.modalidad === PricingModality.SEMANA) {
+        cantidadUnidades = Math.max(1, Math.ceil(diffHours / (24 * 7)));
+      } else {
+        cantidadUnidades = Math.max(1, Math.ceil(diffHours / (24 * 30)));
+      }
+    }
+
+    const importeTotal =
+      cantidadUnidades * Number(publicacion.precioUnitario);
+
+    const request = this.requestsRepository.create({
+      publicacionId: publicacion.id,
+      clienteId: client.id,
+      inicio: start,
+      fin: end,
+      proposito: createDto.purpose,
+      cantidadUnidades,
+      importeTotal,
+      estado: BookingRequestStatus.PENDIENTE_APROBACION,
+    });
+
+    return await this.requestsRepository.save(request);
+  }
+
+  async findMyBookings(client: Usuario): Promise<SolicitudArriendo[]> {
+    return await this.requestsRepository.find({
+      where: { clienteId: client.id },
+      relations: ['publicacion', 'publicacion.espacio', 'reserva'],
+      order: { fechaSolicitud: 'DESC' },
+    });
+  }
+
+  async findOwnerRequests(owner: Usuario): Promise<SolicitudArriendo[]> {
+    return await this.requestsRepository
+      .createQueryBuilder('solicitud')
+      .innerJoinAndSelect('solicitud.publicacion', 'publicacion')
+      .innerJoinAndSelect('publicacion.espacio', 'espacio')
+      .innerJoinAndSelect('solicitud.cliente', 'cliente')
+      .where('espacio.propietario_id = :ownerId', { ownerId: owner.id })
+      .orderBy('solicitud.fecha_solicitud', 'DESC')
+      .getMany();
+  }
+
+  async updateStatus(
+    id: string,
+    updateDto: UpdateBookingStatusDto,
+    owner: Usuario,
+  ): Promise<SolicitudArriendo> {
+    const request = await this.requestsRepository.findOne({
+      where: { id },
+      relations: ['publicacion', 'publicacion.espacio'],
+    });
+
+    if (!request) {
+      throw new NotFoundException('Solicitud de arriendo no encontrada');
+    }
+
+    if (request.publicacion.espacio.propietarioId !== owner.id) {
+      throw new ForbiddenException(
+        'No tienes permiso para gestionar esta solicitud',
+      );
+    }
+
+    if (request.estado !== BookingRequestStatus.PENDIENTE_APROBACION) {
+      throw new BadRequestException(
+        `No se puede cambiar el estado de una solicitud que ya está en ${request.estado}`,
+      );
+    }
+
+    request.estado = updateDto.status;
+    request.fechaDecision = new Date();
+    if (updateDto.status === BookingRequestStatus.RECHAZADA) {
+      request.motivoRechazo =
+        updateDto.motivoRechazo || 'Rechazada por el propietario';
+    }
+
+    return await this.requestsRepository.save(request);
   }
 }

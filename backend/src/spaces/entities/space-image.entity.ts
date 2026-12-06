@@ -1,24 +1,33 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from 'typeorm';
-import { Space } from './space.entity';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  ManyToOne,
+  JoinColumn,
+  Unique,
+} from 'typeorm';
+import { Publicacion } from './publication.entity';
 
-@Entity({ name: 'space_images' })
-export class SpaceImage {
-  @PrimaryGeneratedColumn('uuid')
+@Entity({ name: 'fotografias' })
+@Unique('uq_fotografias_publicacion_orden', ['publicacionId', 'orden'])
+export class Fotografia {
+  @PrimaryGeneratedColumn('uuid', { name: 'id_fotografia' })
   id: string;
 
-  @Column({ name: 'space_id', type: 'uuid' })
-  spaceId: string;
+  @Column({ name: 'publicacion_id', type: 'uuid' })
+  publicacionId: string;
 
-  @Column({ name: 'image_url', type: 'text' })
-  imageUrl: string;
+  @Column({ name: 'archivo_url', type: 'text' })
+  archivoUrl: string;
 
-  @Column({ name: 'is_cover', type: 'boolean', default: false })
-  isCover: boolean;
+  @Column({ type: 'smallint' })
+  orden: number;
 
-  @Column({ name: 'display_order', type: 'int', default: 0 })
-  displayOrder: number;
-
-  @ManyToOne(() => Space, (space) => space.images, { onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'space_id' })
-  space: Space;
+  @ManyToOne(() => Publicacion, (publicacion) => publicacion.fotografias, {
+    onDelete: 'CASCADE',
+  })
+  @JoinColumn({ name: 'publicacion_id', referencedColumnName: 'id' })
+  publicacion: Publicacion;
 }
+
+export { Fotografia as SpaceImage };

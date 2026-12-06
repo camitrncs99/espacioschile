@@ -3,66 +3,122 @@ import {
   PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
-  UpdateDateColumn,
   ManyToOne,
+  OneToOne,
+  OneToMany,
   JoinColumn,
+  Index,
 } from 'typeorm';
-import { Space } from '../../spaces/entities/space.entity';
-import { User } from '../../users/entities/user.entity';
+import { Publicacion } from '../../spaces/entities/publication.entity';
+import { Usuario } from '../../users/entities/user.entity';
+import { VerificacionIdentidad } from '../../users/entities/identity-verification.entity';
+import { Retencion } from './hold.entity';
+import { Pago } from '../../transactions/entities/transaction.entity';
+import { Reserva } from './reservation.entity';
 
-export enum BookingStatus {
+export enum BookingRequestStatus {
   PENDIENTE_APROBACION = 'PENDIENTE_APROBACION',
-  APROBADA_POR_PROPIETARIO = 'APROBADA_POR_PROPIETARIO',
-  CONFIRMADA_PAGADA = 'CONFIRMADA_PAGADA',
+  EN_VERIFICACION_KYC = 'EN_VERIFICACION_KYC',
+  APROBADA = 'APROBADA',
   RECHAZADA = 'RECHAZADA',
   CANCELADA = 'CANCELADA',
-  FINALIZADA = 'FINALIZADA',
+  EXPIRADA = 'EXPIRADA',
 }
 
-@Entity({ name: 'bookings' })
-export class Booking {
-  @PrimaryGeneratedColumn('uuid')
+export enum KycRequestStage {
+  NO_REQUERIDA = 'NO_REQUERIDA',
+  ESPERANDO_ENVIO_1 = 'ESPERANDO_ENVIO_1',
+  EN_REVISION_1 = 'EN_REVISION_1',
+  ESPERANDO_REENVIO_2 = 'ESPERANDO_REENVIO_2',
+  EN_REVISION_2 = 'EN_REVISION_2',
+  APROBADA = 'APROBADA',
+  RECHAZADA_DEFINITIVA = 'RECHAZADA_DEFINITIVA',
+  PLAZO_VENCIDO = 'PLAZO_VENCIDO',
+}
+
+@Entity({ name: 'solicitudes_arriendo' })
+@Index('idx_solicitudes_publicacion_estado', ['publicacionId', 'estado'])
+@Index('idx_solicitudes_cliente_estado', ['clienteId', 'estado'])
+@Index('idx_solicitudes_kyc_vence', ['kycVenceEn'])
+export class SolicitudArriendo {
+  @PrimaryGeneratedColumn('uuid', { name: 'id_solicitud' })
   id: string;
 
-  @Column({ name: 'space_id', type: 'uuid' })
-  spaceId: string;
+  @Column({ name: 'publicacion_id', type: 'uuid' })
+  publicacionId: string;
 
-  @Column({ name: 'client_id', type: 'uuid' })
-  clientId: string;
+  @Column({ name: 'cliente_id', type: 'uuid' })
+  clienteId: string;
 
-  @Column({
-    type: 'enum',
-    enum: BookingStatus,
-    default: BookingStatus.PENDIENTE_APROBACION,
-  })
-  status: BookingStatus;
+  @Column({ type: 'timestamptz' })
+  inicio: Date;
 
-  @Column({ name: 'start_date', type: 'timestamp with time zone' })
-  startDate: Date;
-
-  @Column({ name: 'end_date', type: 'timestamp with time zone' })
-  endDate: Date;
+  @Column({ type: 'timestamptz' })
+  fin: Date;
 
   @Column({ type: 'text' })
-  purpose: string;
+  proposito: string;
 
-  @Column({ name: 'total_amount', type: 'numeric', precision: 12, scale: 2 })
-  totalAmount: number;
+  @Column({ name: 'cantidad_unidades', type: 'integer' })
+  cantidadUnidades: number;
 
-  @Column({ name: 'platform_commission', type: 'numeric', precision: 12, scale: 2 })
-  platformCommission: number;
+  @Column({ name: 'importe_total', type: 'numeric', precision: 12, scale: 2 })
+  importeTotal: number;
 
-  @ManyToOne(() => Space, { onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'space_id' })
-  space: Space;
+  @Column({
+    type: 'varchar',
+    length: 30,
+    default: BookingRequestStatus.PENDIENTE_APROBACION,
+  })
+  estado: BookingRequestStatus;
 
-  @ManyToOne(() => User, { onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'client_id' })
-  client: User;
+  @Column({ name: 'motivo_rechazo', type: 'text', nullable: true })
+  motivoRechazo: string | null;
 
-  @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone' })
-  createdAt: Date;
+  @CreateDateColumn({ name: 'fecha_solicitud', type: 'timestamptz' })
+  fechaSolicitud: Date;
 
-  @UpdateDateColumn({ name: 'updated_at', type: 'timestamp with time zone' })
-  updatedAt: Date;
+  @Column({ name: 'fecha_decision', type: 'timestamptz', nullable: true })
+  fechaDecision: Date | null;
+
+  @Column({ name: 'requiere_verificacion', type: 'boolean', default: false })
+  requiereVerificacion: boolean;
+
+  @Column({ name: 'verificacion_id', type: 'uuid', nullable: true })
+  verificacionId: string | null;
+
+  @Column({ name: 'kyc_solicitado_en', type: 'timestamptz', nullable: true })
+  kycSolicitadoEn: Date | null;
+
+  @Column({ name: 'kyc_vence_en', type: 'timestamptz', nullable: true })
+  kycVenceEn: Date | null;
+
+  @Column({ name: 'kyc_etapa', type: 'varchar', length: 30, nullable: true })
+  kycEtapa: KycRequestStage | null;
+
+  @ManyToOne(() => Publicacion, { onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'publicacion_id', referencedColumnName: 'id' })
+  publicacion: Publicacion;
+
+  @ManyToOne(() => Usuario, { onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'cliente_id', referencedColumnName: 'id' })
+  cliente: Usuario;
+
+  @ManyToOne(() => VerificacionIdentidad, { onDelete: 'SET NULL', nullable: true })
+  @JoinColumn([
+    { name: 'verificacion_id', referencedColumnName: 'id' },
+    { name: 'cliente_id', referencedColumnName: 'usuarioId' },
+  ])
+  verificacion: VerificacionIdentidad | null;
+
+  @OneToOne(() => Retencion, (retencion) => retencion.solicitud)
+  retencion: Retencion;
+
+  @OneToMany(() => Pago, (pago) => pago.solicitud)
+  pagos: Pago[];
+
+  @OneToOne(() => Reserva, (reserva) => reserva.solicitud)
+  reserva: Reserva;
 }
+
+export { SolicitudArriendo as Booking, BookingRequestStatus as BookingStatus };

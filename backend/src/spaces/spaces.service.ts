@@ -1,139 +1,159 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Space } from './entities/space.entity';
-import { SpaceImage } from './entities/space-image.entity';
-import { SpaceAmenity } from './entities/space-amenity.entity';
+import { Espacio } from './entities/space.entity';
+import { Publicacion, PublicationStatus } from './entities/publication.entity';
+import { Fotografia } from './entities/space-image.entity';
+import { EspacioAmenidad } from './entities/space-amenity.entity';
 import { SearchSpacesDto } from './dto/search-spaces.dto';
 import { CreateSpaceDto } from './dto/create-space.dto';
-import { User } from '../users/entities/user.entity';
+import { Usuario } from '../users/entities/user.entity';
 
 @Injectable()
 export class SpacesService {
   constructor(
-    @InjectRepository(Space)
-    private readonly spacesRepository: Repository<Space>,
-    @InjectRepository(SpaceImage)
-    private readonly imagesRepository: Repository<SpaceImage>,
-    @InjectRepository(SpaceAmenity)
-    private readonly amenitiesRepository: Repository<SpaceAmenity>,
+    @InjectRepository(Espacio)
+    private readonly spacesRepository: Repository<Espacio>,
+    @InjectRepository(Publicacion)
+    private readonly publicationsRepository: Repository<Publicacion>,
+    @InjectRepository(Fotografia)
+    private readonly imagesRepository: Repository<Fotografia>,
+    @InjectRepository(EspacioAmenidad)
+    private readonly spaceAmenitiesRepository: Repository<EspacioAmenidad>,
   ) {}
 
-  async create(createSpaceDto: CreateSpaceDto, owner: User): Promise<Space> {
-    const { lat, lng, amenities, images, ...rest } = createSpaceDto;
-
-    // Crear el punto geográfico PostGIS SRID 4326 (WGS84)
-    const locationPoint = {
-      type: 'Point' as const,
-      coordinates: [lng, lat],
-    };
-
+  async create(
+    createSpaceDto: CreateSpaceDto,
+    owner: Usuario,
+  ): Promise<Publicacion> {
     const newSpace = this.spacesRepository.create({
-      ...rest,
-      ownerId: owner.id,
-      location: locationPoint,
-      isPublished: true,
-      isModerated: true,
+      propietarioId: owner.id,
+      tipoId: createSpaceDto.tipoId,
+      region: createSpaceDto.region || 'Región Metropolitana',
+      comuna: createSpaceDto.commune,
+      direccionPrivada: createSpaceDto.addressStreet,
+      ubicacion: {
+        type: 'Point',
+        coordinates: [createSpaceDto.lng, createSpaceDto.lat],
+      },
+      superficieM2: createSpaceDto.surfaceM2 ?? null,
+      capacidad: createSpaceDto.capacityPeople ?? null,
     });
 
     const savedSpace = await this.spacesRepository.save(newSpace);
 
-    // Guardar amenidades si vienen en el payload
-    if (amenities && amenities.length > 0) {
-      const amenityEntities = amenities.map((key) =>
-        this.amenitiesRepository.create({
-          spaceId: savedSpace.id,
-          amenityKey: key,
+    if (createSpaceDto.amenityIds && createSpaceDto.amenityIds.length > 0) {
+      const amenityEntities = createSpaceDto.amenityIds.map((amenidadId) =>
+        this.spaceAmenitiesRepository.create({
+          espacioId: savedSpace.id,
+          amenidadId,
         }),
       );
-      await this.amenitiesRepository.save(amenityEntities);
+      await this.spaceAmenitiesRepository.save(amenityEntities);
     }
 
-    // Guardar imágenes si vienen en el payload
-    if (images && images.length > 0) {
-      const imageEntities = images.map((url, index) =>
-        this.imagesRepository.create({
-          spaceId: savedSpace.id,
-          imageUrl: url,
-          isCover: index === 0,
-          displayOrder: index,
-        }),
-      );
+    const newPublication = this.publicationsRepository.create({
+      espacioId: savedSpace.id,
+      titulo: createSpaceDto.title,
+      descripcion: createSpaceDto.description,
+      modalidad: createSpaceDto.pricingMode,
+      precioUnitario: createSpaceDto.unitPrice,
+      condiciones: createSpaceDto.condiciones ?? null,
+      estado: PublicationStatus.PENDIENTE_REVISION,
+    });
+
+    const savedPublication =
+      await this.publicationsRepository.save(newPublication);
+
+    if (createSpaceDto.images && createSpaceDto.images.length > 0) {
+      const imageEntities = createSpaceDto.images
+        .slice(0, 5)
+        .map((url, index) =>
+          this.imagesRepository.create({
+            publicacionId: savedPublication.id,
+            archivoUrl: url,
+            orden: index + 1,
+          }),
+        );
       await this.imagesRepository.save(imageEntities);
     }
 
-    return await this.findOne(savedSpace.id);
+    return await this.findOne(savedPublication.id);
   }
 
-  async search(filters: SearchSpacesDto): Promise<any[]> {
-    const query = this.spacesRepository
-      .createQueryBuilder('space')
-      .leftJoinAndSelect('space.images', 'image')
-      .leftJoinAndSelect('space.amenities', 'amenity')
-      .where('space.is_published = :isPublished', { isPublished: true })
-      .andWhere('space.is_moderated = :isModerated', { isModerated: true });
+  async search(filters: SearchSpacesDto): Promise<Publicacion[]> {
+    const query = this.publicationsRepository
+      .createQueryBuilder('publicacion')
+      .innerJoinAndSelect('publicacion.espacio', 'espacio')
+      .innerJoinAndSelect('espacio.tipo', 'tipo')
+      .innerJoinAndSelect('tipo.categoria', 'categoria')
+      .leftJoinAndSelect('publicacion.fotografias', 'fotografia')
+      .leftJoinAndSelect('espacio.espacioAmenidades', 'espacioAmenidad')
+      .leftJoinAndSelect('espacioAmenidad.amenidad', 'amenidad')
+      .where('publicacion.estado = :estado', {
+        estado: PublicationStatus.APROBADA,
+      });
 
     if (filters.commune) {
-      query.andWhere('LOWER(space.commune) = LOWER(:commune)', {
+      query.andWhere('LOWER(espacio.comuna) = LOWER(:commune)', {
         commune: filters.commune,
       });
     }
 
     if (filters.category) {
-      query.andWhere('space.category = :category', {
-        category: filters.category,
+      query.andWhere('LOWER(categoria.nombre) LIKE LOWER(:category)', {
+        category: `%${filters.category}%`,
       });
     }
 
     if (filters.subCategory) {
-      query.andWhere('LOWER(space.sub_category) LIKE LOWER(:subCategory)', {
+      query.andWhere('LOWER(tipo.nombre) LIKE LOWER(:subCategory)', {
         subCategory: `%${filters.subCategory}%`,
       });
     }
 
-    if (filters.maxPrice) {
-      query.andWhere(
-        '(space.price_per_day <= :maxPrice OR space.price_per_month <= :maxPrice)',
-        { maxPrice: filters.maxPrice },
-      );
+    if (filters.pricingMode) {
+      query.andWhere('publicacion.modalidad = :pricingMode', {
+        pricingMode: filters.pricingMode,
+      });
+    }
+
+    if (filters.maxPrice !== undefined) {
+      query.andWhere('publicacion.precio_unitario <= :maxPrice', {
+        maxPrice: filters.maxPrice,
+      });
     }
 
     if (filters.lat !== undefined && filters.lng !== undefined) {
       const radius = filters.radiusMeters || 5000;
       query.andWhere(
         `ST_DWithin(
-          space.location::geography,
+          espacio.ubicacion,
           ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography,
           :radius
         )`,
         { lng: filters.lng, lat: filters.lat, radius },
       );
-
-      query.addSelect(
-        `ROUND(
-          ST_Distance(
-            space.location::geography,
-            ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography
-          )
-        )`,
-        'distance_meters',
-      );
-
-      query.orderBy('distance_meters', 'ASC');
-      return await query.getRawMany();
     }
 
     return await query.getMany();
   }
 
-  async findOne(id: string): Promise<Space> {
-    const space = await this.spacesRepository.findOne({
+  async findOne(id: string): Promise<Publicacion> {
+    const publication = await this.publicationsRepository.findOne({
       where: { id },
-      relations: ['images', 'amenities'],
+      relations: [
+        'espacio',
+        'espacio.tipo',
+        'espacio.tipo.categoria',
+        'espacio.espacioAmenidades',
+        'espacio.espacioAmenidades.amenidad',
+        'fotografias',
+      ],
     });
-    if (!space) {
-      throw new NotFoundException(`Espacio con ID ${id} no encontrado`);
+    if (!publication) {
+      throw new NotFoundException(`Publicación con ID ${id} no encontrada`);
     }
-    return space;
+    return publication;
   }
 }

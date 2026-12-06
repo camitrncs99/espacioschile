@@ -3,66 +3,76 @@ import {
   PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
-  UpdateDateColumn,
+  ManyToOne,
   OneToOne,
   JoinColumn,
+  Index,
+  Unique,
 } from 'typeorm';
-import { Booking } from '../../bookings/entities/booking.entity';
+import { SolicitudArriendo } from '../../bookings/entities/booking.entity';
+import { Reserva } from '../../bookings/entities/reservation.entity';
+import { Comprobante } from './receipt.entity';
 
 export enum PaymentStatus {
-  INICIADO = 'INICIADO',
-  EN_CUSTODIA_WEBPAY = 'EN_CUSTODIA_WEBPAY',
-  LIBERADO_A_PROPIETARIO = 'LIBERADO_A_PROPIETARIO',
-  REEMBOLSADO = 'REEMBOLSADO',
-  FALLIDO = 'FALLIDO',
+  PENDIENTE = 'PENDIENTE',
+  APROBADO = 'APROBADO',
+  RECHAZADO = 'RECHAZADO',
+  REVISION_ADMIN = 'REVISION_ADMIN',
 }
 
-@Entity({ name: 'transactions' })
-export class Transaction {
-  @PrimaryGeneratedColumn('uuid')
+@Entity({ name: 'pagos' })
+@Unique('uq_pago_solicitud_compuesta', ['id', 'solicitudId'])
+@Index('idx_pagos_solicitud_estado', ['solicitudId', 'estado'])
+export class Pago {
+  @PrimaryGeneratedColumn('uuid', { name: 'id_pago' })
   id: string;
 
-  @Column({ name: 'booking_id', type: 'uuid', unique: true })
-  bookingId: string;
+  @Column({ name: 'solicitud_id', type: 'uuid' })
+  solicitudId: string;
 
-  @Column({ name: 'buy_order', length: 64, unique: true })
-  buyOrder: string;
-
-  @Column({ name: 'session_id', length: 64 })
-  sessionId: string;
-
-  @Column({ name: 'tbk_token', length: 255, unique: true, nullable: true })
-  tbkToken: string;
-
-  @Column({ name: 'authorization_code', length: 50, nullable: true })
-  authorizationCode: string;
-
-  @Column({ name: 'card_last_digits', length: 4, nullable: true })
-  cardLastDigits: string;
-
-  @Column({ name: 'payment_type', length: 10, nullable: true })
-  paymentType: string;
+  @Column({ name: 'orden_compra', type: 'varchar', length: 80, unique: true })
+  ordenCompra: string;
 
   @Column({
-    type: 'enum',
-    enum: PaymentStatus,
-    default: PaymentStatus.INICIADO,
+    name: 'token_webpay',
+    type: 'varchar',
+    length: 120,
+    unique: true,
+    nullable: true,
   })
-  status: PaymentStatus;
+  tokenWebpay: string | null;
 
   @Column({ type: 'numeric', precision: 12, scale: 2 })
-  amount: number;
+  monto: number;
 
-  @Column({ name: 'transbank_response', type: 'jsonb', nullable: true })
-  transbankResponse: any;
+  @Column({ type: 'varchar', length: 20, default: PaymentStatus.PENDIENTE })
+  estado: PaymentStatus;
 
-  @OneToOne(() => Booking, { onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'booking_id' })
-  booking: Booking;
+  @Column({
+    name: 'codigo_autorizacion',
+    type: 'varchar',
+    length: 30,
+    nullable: true,
+  })
+  codigoAutorizacion: string | null;
 
-  @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone' })
-  createdAt: Date;
+  @CreateDateColumn({ name: 'fecha_inicio', type: 'timestamptz' })
+  fechaInicio: Date;
 
-  @UpdateDateColumn({ name: 'updated_at', type: 'timestamp with time zone' })
-  updatedAt: Date;
+  @Column({ name: 'fecha_resultado', type: 'timestamptz', nullable: true })
+  fechaResultado: Date | null;
+
+  @ManyToOne(() => SolicitudArriendo, (solicitud) => solicitud.pagos, {
+    onDelete: 'RESTRICT',
+  })
+  @JoinColumn({ name: 'solicitud_id', referencedColumnName: 'id' })
+  solicitud: SolicitudArriendo;
+
+  @OneToOne(() => Reserva, (reserva) => reserva.pago)
+  reserva: Reserva;
+
+  @OneToOne(() => Comprobante, (comprobante) => comprobante.pago)
+  comprobante: Comprobante;
 }
+
+export { Pago as Transaction };
