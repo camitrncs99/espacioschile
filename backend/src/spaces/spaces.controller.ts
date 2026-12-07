@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Body, Param, Query, UseGuards, ParseUUIDPipe } from '@nestjs/common';
 import { SpacesService } from './spaces.service';
 import { SearchSpacesDto } from './dto/search-spaces.dto';
 import { CreateSpaceDto } from './dto/create-space.dto';
@@ -24,8 +24,30 @@ export class SpacesController {
     return await this.spacesService.search(searchDto);
   }
 
+  @Get('mine')
+  @UseGuards(JwtAuthGuard)
+  async mine(@CurrentUser() user: User) {
+    return this.spacesService.listMine(user);
+  }
+
+  @Get('moderation')
+  @UseGuards(JwtAuthGuard)
+  async moderation(@CurrentUser() user: User) {
+    return this.spacesService.listForModeration(user);
+  }
+
+  @Patch(':id/moderation')
+  @UseGuards(JwtAuthGuard)
+  async moderate(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: { estado: string; motivo?: string },
+    @CurrentUser() user: User,
+  ) {
+    return this.spacesService.moderate(id, body, user);
+  }
+
   @Get(':id')
   async getSpaceById(@Param('id') id: string) {
-    return await this.spacesService.findOne(id);
+    return await this.spacesService.findPublic(id);
   }
 }

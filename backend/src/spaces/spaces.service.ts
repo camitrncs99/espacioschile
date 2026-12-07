@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, BadRequestException, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Espacio } from './entities/space.entity';
@@ -7,7 +7,8 @@ import { Fotografia } from './entities/space-image.entity';
 import { EspacioAmenidad } from './entities/space-amenity.entity';
 import { SearchSpacesDto } from './dto/search-spaces.dto';
 import { CreateSpaceDto } from './dto/create-space.dto';
-import { Usuario } from '../users/entities/user.entity';
+import { Usuario, KycStatus } from '../users/entities/user.entity';
+import { RoleName } from '../users/entities/role.entity';
 
 @Injectable()
 export class SpacesService {
@@ -26,6 +27,13 @@ export class SpacesService {
     createSpaceDto: CreateSpaceDto,
     owner: Usuario,
   ): Promise<Publicacion> {
+    this.requireRole(owner, RoleName.PROPIETARIO);
+    if (owner.estadoVerificacion !== KycStatus.VERIFICADO) {
+      throw new ForbiddenException('Debes verificar tu identidad antes de publicar');
+    }
+    if (!createSpaceDto.images?.length || createSpaceDto.images.length > 5) {
+      throw new BadRequestException('Debes incluir entre 1 y 5 fotografías');
+    }
     const newSpace = this.spacesRepository.create({
       propietarioId: owner.id,
       tipoId: createSpaceDto.tipoId,
@@ -81,7 +89,7 @@ export class SpacesService {
     return await this.findOne(savedPublication.id);
   }
 
-  async search(filters: SearchSpacesDto): Promise<Publicacion[]> {
+  async search(filters: SearchSpacesDto) {
     const query = this.publicationsRepository
       .createQueryBuilder('publicacion')
       .innerJoinAndSelect('publicacion.espacio', 'espacio')
@@ -136,7 +144,91 @@ export class SpacesService {
       );
     }
 
-    return await query.getMany();
+    return (await query.getMany()).map((p) => this.publicView(p));
+  }
+
+  private requireRole(user: Usuario, role: RoleName) {
+    if (!user.usuarioRoles?.some((ur) => ur.rol?.nombre === role)) {
+      throw new ForbiddenException('No tienes autorización para esta operación');
+    }
+  }
+
+  private publicView(p: Publicacion) {
+    const { direccionPrivada, ubicacion, propietarioId, ...space } = p.espacio;
+    return { ...p, espacio: space };
+  }
+
+  async findPublic(id: string) {
+    const publication = await this.findOne(id);
+    if (publication.estado !== PublicationStatus.APROBADA) {
+      throw new NotFoundException('Publicación no disponible');
+    }
+    return this.publicView(publication);
+  }
+
+  private panelView(p: Publicacion) {
+    const e = p.espacio;
+    return {
+      id: p.id,
+      titulo: p.titulo,
+      descripcion: p.descripcion,
+      estado: p.estado,
+      categoria: e.tipo?.nombre,
+      comuna: e.comuna,
+      region: e.region,
+      direccion: e.direccionPrivada,
+      superficie: e.superficieM2,
+      emailPropietario: e.propietario?.email,
+      modalidad: p.modalidad.toLowerCase(),
+      precio: Number(p.precioUnitario),
+      fechaEnvio: p.fechaPublicacion,
+      fechaRevision: p.fechaRevision,
+      motivoRechazo: p.motivoRevision,
+      condiciones: p.condiciones,
+      amenities: (e.espacioAmenidades || []).map((a) => a.amenidad?.nombre).filter(Boolean),
+      photos: [...(p.fotografias || [])].sort((a, b) => a.orden - b.orden).map((f) => f.archivoUrl),
+    };
+  }
+
+  private panelRelations = [
+    'espacio', 'espacio.tipo', 'espacio.propietario',
+    'espacio.espacioAmenidades', 'espacio.espacioAmenidades.amenidad', 'fotografias',
+  ];
+
+  async listMine(user: Usuario) {
+    this.requireRole(user, RoleName.PROPIETARIO);
+    const publications = await this.publicationsRepository.find({
+      where: { espacio: { propietarioId: user.id } },
+      relations: this.panelRelations,
+      order: { fechaPublicacion: 'DESC' },
+    });
+    return publications.map((p) => this.panelView(p));
+  }
+
+  async listForModeration(user: Usuario) {
+    this.requireRole(user, RoleName.ADMINISTRADOR);
+    const publications = await this.publicationsRepository.find({
+      relations: this.panelRelations,
+      order: { fechaPublicacion: 'DESC' },
+    });
+    return publications.map((p) => this.panelView(p));
+  }
+
+  async moderate(id: string, body: { estado: string; motivo?: string }, user: Usuario) {
+    this.requireRole(user, RoleName.ADMINISTRADOR);
+    if (body?.estado !== PublicationStatus.APROBADA && body?.estado !== PublicationStatus.RECHAZADA) {
+      throw new BadRequestException('Decisión de moderación inválida');
+    }
+    const reason = typeof body.motivo === 'string' ? body.motivo.trim() : '';
+    if (body.estado === PublicationStatus.RECHAZADA && reason.length < 10) {
+      throw new BadRequestException('Indica un motivo de rechazo de al menos 10 caracteres');
+    }
+    const result = await this.publicationsRepository.update(
+      { id, estado: PublicationStatus.PENDIENTE_REVISION },
+      { estado: body.estado as PublicationStatus, motivoRevision: body.estado === PublicationStatus.RECHAZADA ? reason : null, revisorId: user.id, fechaRevision: new Date() },
+    );
+    if (!result.affected) throw new ConflictException('Publicación inexistente o ya resuelta');
+    return { id, estado: body.estado };
   }
 
   async findOne(id: string): Promise<Publicacion> {

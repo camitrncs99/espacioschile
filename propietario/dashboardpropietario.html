@@ -179,7 +179,7 @@
 <!-- Stat Card 1 -->
 <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-md shadow-sm hover:shadow-md transition-shadow"><div class="text-sm text-on-surface-variant mb-3">Publicaciones pendientes</div><div class="text-5xl font-bold text-primary" id="stat-pending">0</div><p class="text-xs text-on-surface-variant mt-3">A la espera de revisión administrativa</p></div>
 <!-- Stat Card 2 -->
-<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-md shadow-sm hover:shadow-md transition-shadow"><div class="text-sm text-on-surface-variant mb-3">Publicaciones aprobadas</div><div class="text-5xl font-bold text-primary" id="stat-approved">0</div><p class="text-xs text-on-surface-variant mt-3">Aprobadas por administración (demo)</p></div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-md shadow-sm hover:shadow-md transition-shadow"><div class="text-sm text-on-surface-variant mb-3">Publicaciones aprobadas</div><div class="text-5xl font-bold text-primary" id="stat-approved">0</div><p class="text-xs text-on-surface-variant mt-3">Aprobadas por administración</p></div>
 <!-- Stat Card 3 (Chart Placeholder) -->
 <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-md shadow-sm flex flex-col justify-between"><div class="text-sm text-on-surface-variant mb-3">Publicaciones rechazadas</div><div class="text-5xl font-bold text-primary" id="stat-rejected">0</div><p class="text-xs text-on-surface-variant mt-3">Con motivo de rechazo disponible</p></div>
 </div>
@@ -221,15 +221,15 @@
 </div>
 </div>
 </footer>
+<script src="../api.js"></script>
 <script>(() => {
 'use strict';
-const KEY='espaciosChilePublicacionesPendientes';
 const SESSION='espacioschile_user';
 const $=id=>document.getElementById(id);
 function read(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}}
 const user=read(SESSION);
 const role=String(user?.rol||'').toUpperCase();
-if(!user?.isLoggedIn || role==='ADMIN' || !['CLIENTE','PROPIETARIO'].includes(role)){
+if(!user?.isLoggedIn || !user.accessToken || role==='ADMIN' || !['CLIENTE','PROPIETARIO'].includes(role)){
  location.replace(!user?.isLoggedIn?'../auth/login.html':'../inicio.html');return;
 }
 if(role!=='PROPIETARIO'){
@@ -239,12 +239,17 @@ const email=String(user.email||'').trim().toLowerCase();
 if(!email){location.replace('../auth/login.html');return;}
 const $tbody=$('owner-properties');
 const currency=n=>'$'+new Intl.NumberFormat('es-CL').format(Number(n)||0);
-const units={hora:'hora',dia:'día',mes:'mes',todas:'modalidad flexible'};
+const units={hora:'hora',dia:'día',semana:'semana',mes:'mes'};
 const statuses={PENDIENTE_REVISION:['Pendiente de revisión','bg-blue-100 text-blue-900'],APROBADA:['Aprobada','bg-green-100 text-green-900'],RECHAZADA:['Rechazada','bg-red-100 text-red-900']};
 const amenityNames={wifi:'Wifi de alta velocidad',climate:'Climatización',security:'Seguridad 24/7',parking:'Estacionamiento',accessibility:'Accesibilidad universal',elevator:'Ascensor',meeting_room:'Sala de reuniones',generator:'Generador eléctrico'};
 const ruleNames={modificacionesEstructurales:'Modificaciones estructurales',accesoNocturno:'Acceso 24/7',cargaPesada:'Carga pesada',eventosPublico:'Eventos y atención de público'};
 let urls=[];
-function records(){const all=read(KEY);return Array.isArray(all)?all.filter(x=>String(x.emailPropietario||'').trim().toLowerCase()===email):[]}
+let publications=[];
+function records(){return publications;}
+async function refresh(){
+  try{publications=await EspaciosAPI.request('/spaces/mine',{authenticated:true});render();}
+  catch(error){publications=[];render();notice(error.message);}
+}
 function textEl(tag,value,className=''){const el=document.createElement(tag);el.textContent=String(value??'');if(className)el.className=className;return el}
 function clearUrls(){for(const url of urls)URL.revokeObjectURL(url);urls=[]}
 function notice(msg){const el=$('owner-message');el.textContent=msg;el.classList.remove('hidden')}
@@ -268,18 +273,16 @@ function render(){
  }
 }
 function addLine(container,label,value){const div=document.createElement('div');div.className='border-b border-outline-variant/50 pb-2';div.append(textEl('div',label,'text-xs uppercase tracking-wide text-outline'),textEl('div',value,'text-sm mt-1 break-words text-on-surface'));container.append(div)}
-function openDb(){return new Promise((resolve,reject)=>{if(!indexedDB){reject(Error('IndexedDB no disponible'));return}const request=indexedDB.open('EspaciosChileFotosBorrador',2);request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('borradores'))db.createObjectStore('borradores');if(!db.objectStoreNames.contains('envios'))db.createObjectStore('envios')};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)})}
-async function getPhotos(id){const db=await openDb();try{return await new Promise((resolve,reject)=>{const t=db.transaction('envios','readonly'),r=t.objectStore('envios').get(id);r.onsuccess=()=>resolve(Array.isArray(r.result)?r.result:[]);r.onerror=()=>reject(r.error)})}finally{db.close()}}
+async function getPhotos(id){return records().find(x=>x.id===id)?.photos||[]}
 let currentId=null;
 async function showDetails(id){const x=records().find(v=>v.id===id);if(!x)return;currentId=id;clearUrls();const panel=$('owner-details'),body=$('owner-details-body'),gallery=$('owner-photo-gallery');body.replaceChildren();gallery.replaceChildren();addLine(body,'Título',x.titulo);addLine(body,'Estado',(statuses[x.estado]?.[0]||x.estado));addLine(body,'Fecha de envío',formatDate(x.fechaEnvio));addLine(body,'Código de referencia',x.id);addLine(body,'Categoría',x.categoria);addLine(body,'Ubicación',[x.direccion,x.comuna,x.region].filter(Boolean).join(', '));addLine(body,'Modalidad',units[x.modalidad]||x.modalidad);addLine(body,'Descripción',x.descripcion);addLine(body,'Amenidades',(x.amenities||[]).map(a=>amenityNames[a]||a).join(', ')||'Ninguna declarada');for(const [k,name] of Object.entries(ruleNames))addLine(body,name,x.reglas?.[k]==='si'?'Sí':x.reglas?.[k]==='no'?'No':'No declarado');if(x.estado==='RECHAZADA')addLine(body,'Motivo del rechazo',x.motivoRechazo||'No informado');if(x.fechaRevision)addLine(body,'Fecha de decisión',formatDate(x.fechaRevision));
  panel.classList.remove('hidden');gallery.append(textEl('p','Cargando fotografías…','text-sm text-on-surface-variant col-span-full'));panel.scrollIntoView({behavior:'smooth',block:'start'});
- try{const photos=await getPhotos(id);if(currentId!==id)return;gallery.replaceChildren();if(!photos.length){gallery.append(textEl('p','No se encontraron las fotografías guardadas en este navegador.','text-sm text-on-surface-variant col-span-full'));return}for(const photo of photos){if(!(photo instanceof Blob))continue;const url=URL.createObjectURL(photo);urls.push(url);const img=document.createElement('img');img.src=url;img.alt='Fotografía de la publicación';img.className='w-full h-32 object-cover rounded-lg border border-outline-variant';gallery.append(img)}}catch{gallery.replaceChildren(textEl('p','No fue posible recuperar las fotografías locales.','text-sm text-red-700 col-span-full'))}
+ try{const photos=await getPhotos(id);if(currentId!==id)return;gallery.replaceChildren();if(!photos.length){gallery.append(textEl('p','No se encontraron fotografías registradas.','text-sm text-on-surface-variant col-span-full'));return}for(const photo of photos){if(typeof photo!=='string'||!(/^(https?:\/\/|data:image\/(png|jpeg|webp);base64,)/i.test(photo)))continue;const url=photo;const img=document.createElement('img');img.src=url;img.alt='Fotografía de la publicación';img.className='w-full h-32 object-cover rounded-lg border border-outline-variant';gallery.append(img)}}catch{gallery.replaceChildren(textEl('p','No fue posible recuperar las fotografías.','text-sm text-red-700 col-span-full'))}
 }
 $('close-owner-details').addEventListener('click',()=>{currentId=null;clearUrls();$('owner-details').classList.add('hidden')});
 $('owner-status-filter').addEventListener('change',render);
 $('owner-logout')?.addEventListener('click',e=>{e.preventDefault();localStorage.removeItem(SESSION);location.href='../auth/login.html'});
-window.addEventListener('storage',e=>{if(e.key===KEY){render();if(currentId){const x=records().find(v=>v.id===currentId);if(x)showDetails(currentId);else $('owner-details').classList.add('hidden')}}});
-window.addEventListener('pageshow',render);
+window.addEventListener('pageshow',refresh);
 window.addEventListener('pagehide',clearUrls);
 render();
 })();</script></body></html>
