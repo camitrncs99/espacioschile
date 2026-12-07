@@ -1,254 +1,154 @@
 import { AppDataSource } from './data-source';
 
 const EXPECTED_TABLES = [
-  'roles',
-  'usuarios',
-  'usuarios_roles',
-  'perfiles',
-  'verificaciones_identidad',
-  'tokens_recuperacion',
-  'categorias',
-  'tipos_espacio',
-  'amenidades',
-  'espacios',
-  'espacio_amenidades',
-  'publicaciones',
-  'fotografias',
-  'disponibilidad_habitual',
-  'bloqueos_excepcionales',
-  'solicitudes_arriendo',
-  'retenciones',
-  'pagos',
-  'reservas',
-  'comprobantes',
-  'valoraciones',
-  'auditoria_acciones',
+  'roles', 'usuarios', 'usuarios_roles', 'perfiles',
+  'verificaciones_identidad', 'tokens_recuperacion', 'categorias',
+  'tipos_espacio', 'amenidades', 'espacios', 'espacio_amenidades',
+  'publicaciones', 'fotografias', 'disponibilidad_habitual',
+  'bloqueos_excepcionales', 'solicitudes_arriendo', 'retenciones',
+  'pagos', 'reservas', 'comprobantes', 'valoraciones', 'auditoria_acciones',
 ];
 
-async function expectRejection(
-  label: string,
-  fn: () => Promise<any>,
-): Promise<void> {
-  try {
-    await fn();
-    throw new Error(`FALLO DE INTEGRIDAD: "${label}" debio ser rechazado`);
-  } catch (err: any) {
-    if (err.message?.startsWith('FALLO DE INTEGRIDAD')) throw err;
-    console.log(`[OK - Restriccion activa] ${label}: ${err.code || err.message}`);
-  }
-}
+// IDs fijos de dev-test-data.seed.ts; nunca se eligen usuarios o espacios reales.
+const fixture = {
+  client: '11111111-1111-4111-8111-111111111103',
+  space: '33333333-3333-4333-8333-333333333301',
+  publication: '44444444-4444-4444-8444-444444444401',
+  solicitud: '55555555-5555-4555-8555-555555555501',
+  reserva: '88888888-8888-4888-8888-888888888801',
+  valoracion: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01',
+};
 
 async function verifySchema() {
+  if (process.env.DB_NAME !== 'espacioschile_mvp_test') {
+    throw new Error('Verificacion permitida solo con DB_NAME=espacioschile_mvp_test');
+  }
   await AppDataSource.initialize();
   const qr = AppDataSource.createQueryRunner();
   await qr.connect();
 
   try {
-    // 1. Verificar extensiones
-    const exts: Array<{ extname: string }> = await qr.query(
-      `SELECT extname FROM pg_extension WHERE extname IN ('uuid-ossp', 'postgis', 'btree_gist') ORDER BY extname;`,
+    const extensions = await qr.query(
+      "SELECT extname FROM pg_extension WHERE extname IN ('uuid-ossp', 'postgis', 'btree_gist')",
     );
-    console.log('Extensiones activas:', exts.map((e) => e.extname).join(', '));
-    if (exts.length !== 3) {
-      throw new Error('Faltan extensiones requeridas (uuid-ossp, postgis, btree_gist)');
-    }
+    if (extensions.length !== 3) throw new Error('Faltan extensiones requeridas');
+    console.log('[OK] Extensiones requeridas');
 
-    // 2. Verificar existencia de las 22 tablas
-    const tables: Array<{ table_name: string }> = await qr.query(
-      `SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';`,
+    const tables = await qr.query(
+      "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'",
     );
-    const existingNames = new Set(tables.map((t) => t.table_name));
-    const missing = EXPECTED_TABLES.filter((t) => !existingNames.has(t));
-    if (missing.length > 0) {
-      throw new Error(`Faltan tablas en PostgreSQL: ${missing.join(', ')}`);
-    }
-    console.log(`[OK] Las 22 tablas del informe existen en public.`);
+    const existing = new Set(tables.map((t: { table_name: string }) => t.table_name));
+    const missing = EXPECTED_TABLES.filter((t) => !existing.has(t));
+    if (missing.length) throw new Error('Faltan tablas: ' + missing.join(', '));
+    console.log('[OK] Las 22 tablas existen');
 
-    // 3. Verificar catalogos maestros
-    const counts = await qr.query(`
-      SELECT
-        (SELECT count(*)::int FROM roles) AS roles,
+    const [catalogos] = await qr.query(`
+      SELECT (SELECT count(*)::int FROM roles) AS roles,
         (SELECT count(*)::int FROM categorias) AS categorias,
-        (SELECT count(*)::int FROM tipos_espacio) AS tipos_espacio,
-        (SELECT count(*)::int FROM amenidades) AS amenidades;
+        (SELECT count(*)::int FROM tipos_espacio) AS tipos,
+        (SELECT count(*)::int FROM amenidades) AS amenidades
     `);
-    console.log('Catalogos maestros:', counts[0]);
+    if (catalogos.roles !== 3 || catalogos.categorias < 2 ||
+        catalogos.tipos < 1 || catalogos.amenidades < 1) {
+      throw new Error('Catalogos maestros incompletos');
+    }
+    console.log('[OK] Catalogos maestros', catalogos);
 
-    // 4. Pruebas negativas de restricciones dentro de SAVEPOINTs en transaccion revertida
     await qr.startTransaction();
+    const [ready] = await qr.query(`
+      SELECT
+        EXISTS (SELECT 1 FROM usuarios WHERE id_usuario = $1) AS cliente,
+        EXISTS (SELECT 1 FROM espacios WHERE id_espacio = $2) AS espacio,
+        EXISTS (SELECT 1 FROM publicaciones WHERE id_publicacion = $3 AND espacio_id = $2) AS publicacion,
+        EXISTS (SELECT 1 FROM solicitudes_arriendo WHERE id_solicitud = $4) AS solicitud,
+        EXISTS (SELECT 1 FROM pagos WHERE solicitud_id = $4 AND estado = 'APROBADO') AS pago,
+        EXISTS (SELECT 1 FROM reservas WHERE id_reserva = $5 AND solicitud_id = $4) AS reserva,
+        EXISTS (SELECT 1 FROM valoraciones WHERE id_valoracion = $6 AND reserva_id = $5) AS valoracion
+    `, [fixture.client, fixture.space, fixture.publication, fixture.solicitud, fixture.reserva, fixture.valoracion]);
+    if (!Object.values(ready).every(Boolean)) {
+      throw new Error('Faltan datos ficticios. Ejecuta seed:dev en la base de pruebas primero.');
+    }
 
-    const savepointRun = async (name: string, sql: string, params: any[] = []) => {
-      await qr.query(`SAVEPOINT ${name};`);
+    // Cada prueba negativa exige el SQLSTATE y el nombre exacto de la restriccion.
+    // Un error de SQL, FK inesperada o ausencia de datos NO cuenta como exito.
+    async function rejects(label: string, code: string, constraint: string, sql: string, params: unknown[] = []) {
+      await qr.query('SAVEPOINT prueba_negativa');
+      let failure: any;
       try {
         await qr.query(sql, params);
-        await qr.query(`RELEASE SAVEPOINT ${name};`);
-      } catch (e) {
-        await qr.query(`ROLLBACK TO SAVEPOINT ${name};`);
-        throw e;
+      } catch (err) {
+        failure = err;
+      } finally {
+        await qr.query('ROLLBACK TO SAVEPOINT prueba_negativa');
+        await qr.query('RELEASE SAVEPOINT prueba_negativa');
       }
-    };
-
-    await expectRejection('Usuario menor de 18 años', () =>
-      savepointRun(
-        'sp_minor',
-        `INSERT INTO usuarios (rut, nombres, apellidos, email, password_hash, nacionalidad, fecha_nacimiento, terminos_aceptados_en)
-         VALUES ('99999999-9', 'Menor', 'Edad', 'menor@test.cl', 'hash', 'Chilena', (CURRENT_DATE - INTERVAL '17 years')::date, now())`,
-      ),
-    );
-
-    await expectRejection('Modalidad FLEXIBLE no permitida en publicaciones', () =>
-      savepointRun(
-        'sp_mod',
-        `INSERT INTO publicaciones (espacio_id, titulo, descripcion, modalidad, precio_unitario)
-         SELECT id_espacio, 'Test', 'Desc', 'FLEXIBLE', 10000 FROM espacios LIMIT 1`,
-      ),
-    );
-
-    await expectRejection('Fotografia con orden > 5', () =>
-      savepointRun(
-        'sp_foto',
-        `INSERT INTO fotografias (publicacion_id, archivo_url, orden)
-         SELECT id_publicacion, 'https://example.invalid/6.jpg', 6 FROM publicaciones LIMIT 1`,
-      ),
-    );
-
-    await expectRejection('Rechazo KYC sin motivo obligatorio', () =>
-      savepointRun(
-        'sp_kyc_reason',
-        `INSERT INTO verificaciones_identidad (usuario_id, estado, motivo_decision)
-         SELECT id_usuario, 'RECHAZADO', '   ' FROM usuarios LIMIT 1`,
-      ),
-    );
-
-    await expectRejection('Doble verificacion EN_VERIFICACION simultanea', async () => {
-      const u = await qr.query(`SELECT id_usuario FROM usuarios LIMIT 1`);
-      const uid = u[0].id_usuario;
-      await savepointRun(
-        'sp_kyc_1',
-        `INSERT INTO verificaciones_identidad (usuario_id, estado) VALUES ($1, 'EN_VERIFICACION')`,
-        [uid],
-      );
-      await savepointRun(
-        'sp_kyc_2',
-        `INSERT INTO verificaciones_identidad (usuario_id, estado) VALUES ($1, 'EN_VERIFICACION')`,
-        [uid],
-      );
-    });
-
-    await expectRejection('Comision distinta al 10% en reservas', async () => {
-      const p = await qr.query(`SELECT id_pago, solicitud_id FROM pagos LIMIT 1`);
-      const s = await qr.query(`SELECT id_espacio FROM espacios LIMIT 1`);
-      if (p.length && s.length) {
-        await savepointRun(
-          'sp_comision',
-          `INSERT INTO reservas (solicitud_id, pago_id, espacio_id, inicio, fin, importe_bruto, comision, importe_neto, direccion_acordada)
-           VALUES ($1, $2, $3, '2027-01-01T10:00:00Z', '2027-01-01T12:00:00Z', 100000, 15000, 85000, 'Calle 1')`,
-          [p[0].solicitud_id, p[0].id_pago, s[0].id_espacio],
-        );
-      } else {
-        throw new Error('Sin datos seed para probar comision');
+      if (!failure) throw new Error('La operacion debio fallar: ' + label);
+      if (failure.code !== code || failure.constraint !== constraint) {
+        throw new Error(`Fallo inesperado en ${label}: ${failure.code} / ${failure.constraint} / ${failure.message}`);
       }
-    });
-
-    await expectRejection('Doble pago APROBADO para misma solicitud', async () => {
-      const sol = await qr.query(`SELECT id_solicitud FROM solicitudes_arriendo LIMIT 1`);
-      if (sol.length) {
-        await savepointRun(
-          'sp_pago_dup',
-          `INSERT INTO pagos (solicitud_id, orden_compra, monto, estado)
-           VALUES ($1, 'DEV-DUP-ORDER', 550000, 'APROBADO')`,
-          [sol[0].id_solicitud],
-        );
-      }
-    });
-
-    // Verificar que multiples pagos RECHAZADO si son permitidos y luego revertir
-    const sol = await qr.query(`SELECT id_solicitud FROM solicitudes_arriendo LIMIT 1`);
-    if (sol.length) {
-      await savepointRun(
-        'sp_pago_rej_1',
-        `INSERT INTO pagos (solicitud_id, orden_compra, monto, estado) VALUES ($1, 'DEV-REJ-1', 550000, 'RECHAZADO')`,
-        [sol[0].id_solicitud],
-      );
-      await savepointRun(
-        'sp_pago_rej_2',
-        `INSERT INTO pagos (solicitud_id, orden_compra, monto, estado) VALUES ($1, 'DEV-REJ-2', 550000, 'RECHAZADO')`,
-        [sol[0].id_solicitud],
-      );
-      console.log('[OK] Multiples intentos de pago RECHAZADO permitidos por solicitud.');
+      console.log('[OK] ' + label + ' (' + code + ': ' + constraint + ')');
     }
 
-    await expectRejection('Valoracion a uno mismo prohibida', async () => {
-      const r = await qr.query(`SELECT id_reserva FROM reservas LIMIT 1`);
-      const u = await qr.query(`SELECT id_usuario FROM usuarios LIMIT 1`);
-      if (r.length && u.length) {
-        await savepointRun(
-          'sp_val_self',
-          `INSERT INTO valoraciones (reserva_id, autor_id, destinatario_id, puntuacion) VALUES ($1, $2, $2, 5)`,
-          [r[0].id_reserva, u[0].id_usuario],
-        );
-      }
-    });
+    await rejects('Menor de edad', '23514', 'chk_usuarios_mayoria_edad', `
+      INSERT INTO usuarios (rut, nombres, apellidos, email, password_hash, nacionalidad, fecha_nacimiento, terminos_aceptados_en)
+      VALUES ('99999999-9', 'Menor', 'Prueba', 'menor@test.invalid', 'hash', 'Chilena', (CURRENT_DATE - INTERVAL '17 years')::date, now())
+    `);
+    await rejects('Modalidad FLEXIBLE', '23514', 'chk_publicaciones_modalidad',
+      "UPDATE publicaciones SET modalidad = 'FLEXIBLE' WHERE id_publicacion = $1", [fixture.publication]);
+    await rejects('Sexta fotografia', '23514', 'chk_fotografias_orden',
+      "INSERT INTO fotografias (publicacion_id, archivo_url, orden) VALUES ($1, 'https://example.invalid/6.jpg', 6)", [fixture.publication]);
+    await rejects('Rechazo KYC sin motivo', '23514', 'chk_verificaciones_motivo',
+      "INSERT INTO verificaciones_identidad (usuario_id, estado, motivo_decision) VALUES ($1, 'RECHAZADO', ' ')", [fixture.client]);
 
-    // Probar exclusion temporal GIST: solapamiento rechazado vs adyacente permitido
-    const spaceRow = await qr.query(`SELECT id_espacio FROM espacios LIMIT 1`);
-    const pubRow = await qr.query(`SELECT id_publicacion FROM publicaciones LIMIT 1`);
-    const clientRow = await qr.query(`SELECT id_usuario FROM usuarios LIMIT 1`);
-    if (spaceRow.length && pubRow.length && clientRow.length) {
-      const spId = spaceRow[0].id_espacio;
-      const pubId = pubRow[0].id_publicacion;
-      const cliId = clientRow[0].id_usuario;
+    await qr.query("INSERT INTO verificaciones_identidad (usuario_id, estado) VALUES ($1, 'EN_VERIFICACION')", [fixture.client]);
+    await rejects('Doble KYC pendiente', '23505', 'uq_kyc_en_revision_usuario',
+      "INSERT INTO verificaciones_identidad (usuario_id, estado) VALUES ($1, 'EN_VERIFICACION')", [fixture.client]);
 
-      const s1 = await qr.query(
-        `INSERT INTO solicitudes_arriendo (publicacion_id, cliente_id, inicio, fin, proposito, cantidad_unidades, importe_total, estado)
-         VALUES ($1, $2, '2027-02-01T10:00:00Z', '2027-02-01T12:00:00Z', 'Prueba 1', 2, 20000, 'APROBADA') RETURNING id_solicitud`,
-        [pubId, cliId],
-      );
-      const s2 = await qr.query(
-        `INSERT INTO solicitudes_arriendo (publicacion_id, cliente_id, inicio, fin, proposito, cantidad_unidades, importe_total, estado)
-         VALUES ($1, $2, '2027-02-01T11:00:00Z', '2027-02-01T13:00:00Z', 'Prueba solapada', 2, 20000, 'APROBADA') RETURNING id_solicitud`,
-        [pubId, cliId],
-      );
-      const s3 = await qr.query(
-        `INSERT INTO solicitudes_arriendo (publicacion_id, cliente_id, inicio, fin, proposito, cantidad_unidades, importe_total, estado)
-         VALUES ($1, $2, '2027-02-01T12:00:00Z', '2027-02-01T14:00:00Z', 'Prueba adyacente', 2, 20000, 'APROBADA') RETURNING id_solicitud`,
-        [pubId, cliId],
-      );
+    await rejects('Comision distinta del 10%', '23514', 'chk_reservas_comision',
+      'UPDATE reservas SET comision = round(importe_bruto * 0.15, 2), importe_neto = importe_bruto - round(importe_bruto * 0.15, 2) WHERE id_reserva = $1', [fixture.reserva]);
+    await rejects('Doble pago aprobado', '23505', 'uq_pagos_solicitud_aprobado',
+      "INSERT INTO pagos (solicitud_id, orden_compra, monto, estado) VALUES ($1, 'DEV-TEST-DUP', 550000, 'APROBADO')", [fixture.solicitud]);
+    await qr.query(`INSERT INTO pagos (solicitud_id, orden_compra, monto, estado) VALUES
+      ($1, 'DEV-TEST-REJ-1', 550000, 'RECHAZADO'),
+      ($1, 'DEV-TEST-REJ-2', 550000, 'RECHAZADO')`, [fixture.solicitud]);
+    console.log('[OK] Dos intentos rechazados permitidos');
 
-      await savepointRun(
-        'sp_ret_1',
-        `INSERT INTO retenciones (solicitud_id, espacio_id, inicio, fin, vence_en, estado)
-         VALUES ($1, $2, '2027-02-01T10:00:00Z', '2027-02-01T12:00:00Z', now() + INTERVAL '24 hours', 'VIGENTE')`,
-        [s1[0].id_solicitud, spId],
-      );
+    await rejects('Autoevaluacion', '23514', 'chk_valoraciones_autor_destinatario',
+      'UPDATE valoraciones SET destinatario_id = autor_id WHERE id_valoracion = $1', [fixture.valoracion]);
 
-      await expectRejection('Retencion solapada en mismo espacio (btree_gist)', () =>
-        savepointRun(
-          'sp_ret_overlap',
-          `INSERT INTO retenciones (solicitud_id, espacio_id, inicio, fin, vence_en, estado)
-           VALUES ($1, $2, '2027-02-01T11:00:00Z', '2027-02-01T13:00:00Z', now() + INTERVAL '24 hours', 'VIGENTE')`,
-          [s2[0].id_solicitud, spId],
-        ),
-      );
+    // Verificar FK, solapamiento y adyacencia con datos creados en la transaccion.
+    await rejects('Foto con publicacion inexistente', '23503', 'fk_fotografias_publicacion',
+      "INSERT INTO fotografias (publicacion_id, archivo_url, orden) VALUES ('00000000-0000-0000-0000-000000000000', 'https://example.invalid/1.jpg', 1)");
 
-      await savepointRun(
-        'sp_ret_adj',
-        `INSERT INTO retenciones (solicitud_id, espacio_id, inicio, fin, vence_en, estado)
-         VALUES ($1, $2, '2027-02-01T12:00:00Z', '2027-02-01T14:00:00Z', now() + INTERVAL '24 hours', 'VIGENTE')`,
-        [s3[0].id_solicitud, spId],
-      );
-      console.log('[OK] Intervalos adyacentes [10:00,12:00) y [12:00,14:00) permitidos sin falso conflicto.');
+    async function solicitud(inicio: string, fin: string) {
+      const [row] = await qr.query(`
+        INSERT INTO solicitudes_arriendo (publicacion_id, cliente_id, inicio, fin, proposito, cantidad_unidades, importe_total, estado)
+        VALUES ($1, $2, $3, $4, 'Prueba temporal de integridad', 2, 20000, 'APROBADA') RETURNING id_solicitud
+      `, [fixture.publication, fixture.client, inicio, fin]);
+      return row.id_solicitud;
     }
+    const a = '2027-02-01T10:00:00Z', b = '2027-02-01T11:00:00Z';
+    const c = '2027-02-01T12:00:00Z', d = '2027-02-01T13:00:00Z', e = '2027-02-01T14:00:00Z';
+    const s1 = await solicitud(a, c), s2 = await solicitud(b, d), s3 = await solicitud(c, e);
+    const holdSql = `INSERT INTO retenciones (solicitud_id, espacio_id, inicio, fin, vence_en, estado)
+      VALUES ($1, $2, $3, $4, now() + INTERVAL '24 hours', 'VIGENTE')`;
+    await qr.query(holdSql, [s1, fixture.space, a, c]);
+    await rejects('Retenciones solapadas', '23P01', 'ex_retenciones_espacio_periodo', holdSql, [s2, fixture.space, b, d]);
+    await qr.query(holdSql, [s3, fixture.space, c, e]);
+    console.log('[OK] Retenciones adyacentes permitidas');
 
-    await qr.rollbackTransaction();
     console.log('Todas las validaciones de integridad finalizaron exitosamente.');
   } finally {
-    await qr.release();
-    await AppDataSource.destroy();
+    try {
+      if (qr.isTransactionActive) await qr.rollbackTransaction();
+    } finally {
+      await qr.release();
+      await AppDataSource.destroy();
+    }
   }
 }
 
 verifySchema().catch((err) => {
   console.error('Error en verificacion de esquema:', err);
-  process.exit(1);
+  process.exitCode = 1;
 });

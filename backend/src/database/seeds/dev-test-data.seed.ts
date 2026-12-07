@@ -6,6 +6,9 @@ import { AppDataSource } from '../data-source';
  * Separados de los catalogos maestros (migracion SeedMasterCatalogs).
  */
 async function runDevSeed() {
+  if (process.env.DB_NAME !== 'espacioschile_mvp_test') {
+    throw new Error('Seed permitido solo con DB_NAME=espacioschile_mvp_test');
+  }
   await AppDataSource.initialize();
   const queryRunner = AppDataSource.createQueryRunner();
   await queryRunner.connect();
@@ -53,16 +56,26 @@ async function runDevSeed() {
       INSERT INTO usuarios_roles (usuario_id, rol_id)
       SELECT $1, id_rol FROM roles WHERE nombre = 'administrador'
       ON CONFLICT DO NOTHING;
+      `,
+      [ids.adminUser],
+    );
 
+    await queryRunner.query(
+      `
       INSERT INTO usuarios_roles (usuario_id, rol_id)
-      SELECT $2, id_rol FROM roles WHERE nombre IN ('cliente', 'propietario')
-      ON CONFLICT DO NOTHING;
-
-      INSERT INTO usuarios_roles (usuario_id, rol_id)
-      SELECT $3, id_rol FROM roles WHERE nombre = 'cliente'
+      SELECT $1, id_rol FROM roles WHERE nombre IN ('cliente', 'propietario')
       ON CONFLICT DO NOTHING;
       `,
-      [ids.adminUser, ids.ownerUser, ids.clientUser],
+      [ids.ownerUser],
+    );
+
+    await queryRunner.query(
+      `
+      INSERT INTO usuarios_roles (usuario_id, rol_id)
+      SELECT $1, id_rol FROM roles WHERE nombre = 'cliente'
+      ON CONFLICT DO NOTHING;
+      `,
+      [ids.clientUser],
     );
 
     // 3. Perfiles publicos ficticios
@@ -95,29 +108,42 @@ async function runDevSeed() {
     );
 
     // 5. Espacios ficticios con georreferenciacion PostGIS (WGS84)
+    // 5. Espacios ficticios con georreferenciacion PostGIS (WGS84)
     await queryRunner.query(
       `
       INSERT INTO espacios (
-        id_espacio, propietario_id, tipo_id, region, comuna, direccion_privada,
-        ubicacion, superficie_m2, capacidad
+        id_espacio, propietario_id, tipo_id, region, comuna,
+        direccion_privada, ubicacion, superficie_m2, capacidad
       )
-      SELECT $1, $2, id_tipo, 'Región Metropolitana', 'Quilicura', 'Av. Américo Vespucio 1234 (Prueba)',
-             ST_GeogFromText('SRID=4326;POINT(-70.7314 -33.3646)'), 85.00, 12
-      FROM tipos_espacio WHERE nombre = 'Oficinas Privadas y Tradicionales'
-      ON CONFLICT (id_espacio) DO NOTHING;
-
-      INSERT INTO espacios (
-        id_espacio, propietario_id, tipo_id, region, comuna, direccion_privada,
-        ubicacion, superficie_m2, capacidad
-      )
-      SELECT $3, $2, id_tipo, 'Región Metropolitana', 'Las Condes', 'Rosario Norte 555 (Prueba)',
-             ST_GeogFromText('SRID=4326;POINT(-70.5672 -33.4042)'), 180.00, 80
-      FROM tipos_espacio WHERE nombre = 'Azoteas (Rooftops)'
+      SELECT $1, $2, id_tipo,
+            'Región Metropolitana', 'Quilicura',
+            'Av. Américo Vespucio 1234 (Prueba)',
+            ST_SetSRID(ST_MakePoint(-70.7314, -33.3646), 4326)::geography,
+            85.00, 12
+      FROM tipos_espacio
+      WHERE nombre = 'Oficinas Privadas y Tradicionales'
       ON CONFLICT (id_espacio) DO NOTHING;
       `,
-      [ids.spaceClosed, ids.ownerUser, ids.spaceOpen],
+      [ids.spaceClosed, ids.ownerUser],
     );
 
+    await queryRunner.query(
+      `
+      INSERT INTO espacios (
+        id_espacio, propietario_id, tipo_id, region, comuna,
+        direccion_privada, ubicacion, superficie_m2, capacidad
+      )
+      SELECT $1, $2, id_tipo,
+            'Región Metropolitana', 'Las Condes',
+            'Rosario Norte 555 (Prueba)',
+            ST_SetSRID(ST_MakePoint(-70.5672, -33.4042), 4326)::geography,
+            180.00, 80
+      FROM tipos_espacio
+      WHERE nombre = 'Azoteas (Rooftops)'
+      ON CONFLICT (id_espacio) DO NOTHING;
+      `,
+      [ids.spaceOpen, ids.ownerUser],
+    );  
     // 6. Amenidades asociadas a espacios ficticios
     await queryRunner.query(
       `
@@ -169,14 +195,19 @@ async function runDevSeed() {
     await queryRunner.query(
       `
       INSERT INTO disponibilidad_habitual (espacio_id, dia_semana, hora_inicio, hora_fin)
-      VALUES
-        ($1, 1, '08:00', '19:00'),
-        ($1, 2, '08:00', '19:00'),
-        ($1, 3, '08:00', '19:00'),
-        ($1, 4, '08:00', '19:00'),
-        ($1, 5, '08:00', '19:00')
-      ON CONFLICT DO NOTHING;
+      SELECT $1, d.dia, '08:00'::time, '19:00'::time
+      FROM generate_series(1, 5) AS d(dia)
+      WHERE NOT EXISTS (
+        SELECT 1 FROM disponibilidad_habitual
+        WHERE espacio_id = $1 AND dia_semana = d.dia
+          AND hora_inicio = '08:00' AND hora_fin = '19:00'
+      );
+      `,
+      [ids.spaceClosed],
+    );
 
+    await queryRunner.query(
+      `
       INSERT INTO bloqueos_excepcionales (espacio_id, inicio, fin, motivo)
       SELECT $1, '2026-12-25T00:00:00Z', '2026-12-26T00:00:00Z', 'Feriado de prueba'
       WHERE NOT EXISTS (
@@ -198,66 +229,84 @@ async function runDevSeed() {
         1, 550000.00, 'APROBADA', '2026-10-25T12:00:00Z', FALSE, 'NO_REQUERIDA'
       )
       ON CONFLICT (id_solicitud) DO NOTHING;
+      `,
+      [ids.solicitudDone, ids.pubApproved, ids.clientUser],
+    );
 
+    await queryRunner.query(
+      `
       INSERT INTO retenciones (
         id_retencion, solicitud_id, espacio_id, inicio, fin, vence_en, creada_en, estado
       ) VALUES (
-        $4, $1, $5, '2026-11-01T09:00:00Z', '2026-12-01T09:00:00Z',
+        $1, $2, $3, '2026-11-01T09:00:00Z', '2026-12-01T09:00:00Z',
         '2026-10-26T12:00:00Z', '2026-10-25T12:00:00Z', 'CONVERTIDA_RESERVA'
       )
       ON CONFLICT (id_retencion) DO NOTHING;
+      `,
+      [ids.retencionDone, ids.solicitudDone, ids.spaceClosed],
+    );
 
+    await queryRunner.query(
+      `
       INSERT INTO pagos (
         id_pago, solicitud_id, orden_compra, token_webpay, monto, estado, codigo_autorizacion, fecha_resultado
       ) VALUES (
-        $6, $1, 'DEV-BO-2026-0001', 'dev_tbk_token_0001', 550000.00, 'APROBADO', '123456', '2026-10-25T13:00:00Z'
+        $1, $2, 'DEV-BO-2026-0001', 'dev_tbk_token_0001', 550000.00, 'APROBADO', '123456', '2026-10-25T13:00:00Z'
       )
       ON CONFLICT (id_pago) DO NOTHING;
+      `,
+      [ids.pagoDone, ids.solicitudDone],
+    );
 
+    await queryRunner.query(
+      `
       INSERT INTO reservas (
         id_reserva, solicitud_id, pago_id, espacio_id, inicio, fin,
         importe_bruto, comision, importe_neto, condiciones_pactadas, direccion_acordada, estado
       ) VALUES (
-        $7, $1, $6, $5, '2026-11-01T09:00:00Z', '2026-12-01T09:00:00Z',
+        $1, $2, $3, $4, '2026-11-01T09:00:00Z', '2026-12-01T09:00:00Z',
         550000.00, 55000.00, 495000.00, 'Uso exclusivo de lunes a viernes.',
         'Av. Américo Vespucio 1234 (Prueba)', 'FINALIZADA'
       )
       ON CONFLICT (id_reserva) DO NOTHING;
+      `,
+      [ids.reservaDone, ids.solicitudDone, ids.pagoDone, ids.spaceClosed],
+    );
 
+    await queryRunner.query(
+      `
       INSERT INTO comprobantes (
         id_comprobante, reserva_id, pago_id, folio, archivo_url, leyenda_prueba
       ) VALUES (
-        $8, $7, $6, 'DEV-FOL-0001', NULL,
+        $1, $2, $3, 'DEV-FOL-0001', NULL,
         'COMPROBANTE DE PRUEBA: Operación simulada en ambiente de integración Webpay Plus sin validez tributaria.'
       )
       ON CONFLICT (id_comprobante) DO NOTHING;
+      `,
+      [ids.comprobanteDone, ids.reservaDone, ids.pagoDone],
+    );
 
+    await queryRunner.query(
+      `
       INSERT INTO valoraciones (
         id_valoracion, reserva_id, autor_id, destinatario_id, espacio_id, puntuacion, comentario, visible
       ) VALUES (
-        $9, $7, $3, $10, $5, 5, 'Excelente oficina de prueba para validar reputación.', TRUE
+        $1, $2, $3, $4, $5, 5, 'Excelente oficina de prueba para validar reputación.', TRUE
       )
       ON CONFLICT (id_valoracion) DO NOTHING;
-
-      INSERT INTO auditoria_acciones (
-        actor_id, entidad, identificador_objeto, accion, detalle
-      ) VALUES (
-        $11, 'publicaciones', $2, 'APROBAR_PUBLICACION', '{"origen": "dev-test-data.seed", "estado_nuevo": "APROBADA"}'::jsonb
-      );
       `,
-      [
-        ids.solicitudDone,
-        ids.pubApproved,
-        ids.clientUser,
-        ids.retencionDone,
-        ids.spaceClosed,
-        ids.pagoDone,
-        ids.reservaDone,
-        ids.comprobanteDone,
-        ids.valoracionDone,
-        ids.ownerUser,
-        ids.adminUser,
-      ],
+      [ids.valoracionDone, ids.reservaDone, ids.clientUser, ids.ownerUser, ids.spaceClosed],
+    );
+
+    await queryRunner.query(
+      `
+      INSERT INTO auditoria_acciones (
+        id_evento, actor_id, entidad, identificador_objeto, accion, detalle
+      ) VALUES (
+        'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb01', $1, 'publicaciones', $2, 'APROBAR_PUBLICACION', '{"origen": "dev-test-data.seed", "estado_nuevo": "APROBADA"}'::jsonb
+      ) ON CONFLICT (id_evento) DO NOTHING;
+      `,
+      [ids.adminUser, ids.pubApproved],
     );
 
     await queryRunner.commitTransaction();
@@ -272,4 +321,7 @@ async function runDevSeed() {
   }
 }
 
-runDevSeed();
+runDevSeed().catch((error) => {
+  console.error('Error al inicializar seed ficticio:', error);
+  process.exitCode = 1;
+});
