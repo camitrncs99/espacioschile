@@ -122,7 +122,7 @@
 <p class="font-body-md text-body-md text-on-surface-variant">Accede a tu cuenta para gestionar tus propiedades y bodegas.</p>
 </div>
 <!-- Form -->
-<form class="flex flex-col gap-sm" onsubmit="return ejecutarLoginSimulado(event)">
+<form class="flex flex-col gap-sm" onsubmit="return ejecutarLogin(event)">
 <!-- Email Input -->
 <div class="flex flex-col gap-base">
 <label class="font-label-md text-label-md text-on-surface" for="email">Correo Electrónico</label>
@@ -138,7 +138,7 @@
 </div>
 <!-- Options (Remember & Forgot) -->
 <div class="flex justify-between items-center mt-xs mb-sm">
-<span class="font-body-sm text-body-sm text-on-surface-variant">Acceso de demostración</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Acceso a EspaciosChile</span>
 <a class="font-body-sm text-body-sm text-primary-container hover:underline font-semibold transition-all" href="recuperarcontraseña.html">¿Olvidaste tu contraseña?</a>
 </div>
 <p id="mensaje-login" role="status" aria-live="polite" class="hidden text-sm text-error"></p>
@@ -165,20 +165,8 @@
 </main>
 <!-- Background decorative element for high-end feel -->
 <div class="fixed inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-surface-variant/40 via-surface to-surface pointer-events-none"></div>
+<script src="../api.js"></script>
 <script>
-  // Prototipo visual: este formulario NO autentica credenciales reales.
-  // Las cuentas de prueba se reconocen solo por el correo escrito.
-  const CUENTAS_DEMO = {
-    'propietario@espacioschile.cl': {
-      rol: 'PROPIETARIO', nombre: 'Propietario de prueba',
-      destino: '../propietario/dashboardpropietario.html'
-    },
-    'admin@espacioschile.cl': {
-      rol: 'ADMIN', nombre: 'Administrador de prueba',
-      destino: '../admin/moderaciondeespacios.html'
-    }
-  };
-
   function destinoPendiente() {
     const solicitado = new URLSearchParams(window.location.search).get('next');
     // Solo se admiten destinos internos específicos, nunca URLs arbitrarias.
@@ -190,53 +178,30 @@
     return permitidos[solicitado] || null;
   }
 
-  function ejecutarLoginSimulado(event) {
+  async function ejecutarLogin(event) {
     event.preventDefault();
+    const form = event.currentTarget;
+    const boton = form.querySelector('button[type="submit"]');
     const email = document.getElementById('email').value.trim().toLowerCase();
     const password = document.getElementById('password').value;
     const mensaje = document.getElementById('mensaje-login');
-    if (!email || !password) {
-      mensaje.textContent = 'Ingresa un correo y una contraseña para continuar.';
-      mensaje.classList.remove('hidden');
-      return false;
-    }
+    boton.disabled = true;
     mensaje.classList.add('hidden');
-
-    // Todas las otras direcciones son clientes en esta DEMO.
-    let registrada = null;
     try {
-      const cuentas = JSON.parse(localStorage.getItem('espacioschile_demo_accounts') || '{}');
-      registrada = cuentas && Object.prototype.hasOwnProperty.call(cuentas, email) ? cuentas[email] : null;
-    } catch (_) { registrada = null; }
-    const cuenta = CUENTAS_DEMO[email] || {
-      rol: 'CLIENTE',
-      nombre: registrada && typeof registrada.nombre === 'string' ? registrada.nombre : email.split('@')[0],
-      destino: '../cliente/mi-actividad.html'
-    };
-    // Recuperar habilitación voluntaria guardada por la demo para este correo.
-    // No aplica a ADMIN, que conserva su rol interno separado.
-    let propietarioHabilitado = false;
-    try {
-      const habilitados = JSON.parse(localStorage.getItem('espacioschile_demo_propietarios') || '{}');
-      propietarioHabilitado = habilitados[email] === true;
-    } catch (_) { /* Sin habilitación previa */ }
-    const rolEfectivo = cuenta.rol === 'CLIENTE' && propietarioHabilitado ? 'PROPIETARIO' : cuenta.rol;
-    const sesion = {
-      isLoggedIn: true,
-      email,
-      nombre: cuenta.nombre,
-      rol: rolEfectivo,
-      propietarioHabilitado: rolEfectivo === 'PROPIETARIO'
-    };
-    localStorage.setItem('espacioschile_user', JSON.stringify(sesion));
-
-    // Un cliente puede volver al Paso 1 y habilitar voluntariamente
-    // las funciones de propietario en su cuenta (sin crear otra cuenta).
-    const pendiente = destinoPendiente();
-    const destinoBase = rolEfectivo === 'PROPIETARIO' ? '../propietario/dashboardpropietario.html' : cuenta.destino;
-    const destino = cuenta.rol === 'ADMIN' ? cuenta.destino : (pendiente || destinoBase);
-    window.location.href = destino;
-    return false;
+      const respuesta = await EspaciosAPI.request('/auth/login', { method: 'POST', body: { email, password } });
+      const sesion = EspaciosAPI.saveSession(respuesta);
+      const destinos = {
+        ADMIN: '../admin/moderaciondeespacios.html',
+        PROPIETARIO: '../propietario/dashboardpropietario.html',
+        CLIENTE: '../cliente/mi-actividad.html'
+      };
+      window.location.href = sesion.rol === 'ADMIN'
+        ? destinos.ADMIN : (destinoPendiente() || destinos[sesion.rol]);
+    } catch (error) {
+      mensaje.textContent = error.message;
+      mensaje.classList.remove('hidden');
+      boton.disabled = false;
+    }
   }
 
   document.getElementById('toggle-password').addEventListener('click', () => {

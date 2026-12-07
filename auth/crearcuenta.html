@@ -240,9 +240,8 @@
 </p>
 </div>
 </main>
+<script src="../api.js"></script>
 <script>
-  // DEMO FRONTEND: registro visual. No almacena contraseñas, RUT, fecha de nacimiento ni teléfono.
-  // La identidad real y la validación de credenciales requerirán un backend.
   const signupForm = document.getElementById('signup-form');
   const rutInput = document.getElementById('rut');
   const passwordInput = document.getElementById('password');
@@ -289,7 +288,7 @@
     });
   });
 
-  signupForm.addEventListener('submit', event => {
+  signupForm.addEventListener('submit', async event => {
     event.preventDefault();
     clearError();
     rutInput.setCustomValidity('');
@@ -310,29 +309,28 @@
       confirmInput.reportValidity();
       return;
     }
-    const email = emailInput.value.trim().toLowerCase();
-    if (['admin@espacioschile.cl', 'propietario@espacioschile.cl'].includes(email)) {
-      showError('Este correo está reservado para las cuentas de demostración.');
-      return;
-    }
-
-    let accounts;
+    const boton = signupForm.querySelector('button[type="submit"]');
+    boton.disabled = true;
     try {
-      accounts = JSON.parse(localStorage.getItem('espacioschile_demo_accounts') || '{}');
-      if (!accounts || typeof accounts !== 'object' || Array.isArray(accounts)) accounts = {};
-    } catch (_) { accounts = {}; }
-    if (Object.prototype.hasOwnProperty.call(accounts, email)) {
-      showError('Ya existe una cuenta de demostración con este correo. Inicia sesión.');
-      return;
-    }
-    const nombre = (document.getElementById('firstName').value + ' ' + document.getElementById('lastName').value).trim();
-    accounts[email] = { nombre, rol: 'CLIENTE', propietarioHabilitado: false };
-    try {
-      localStorage.setItem('espacioschile_demo_accounts', JSON.stringify(accounts));
-      // El usuario deberá ingresar en la siguiente pantalla (sin fingir una autenticación real).
+      const phone = document.getElementById('phone').value.replace(/[^0-9]/g, '');
+      const body = {
+        email: emailInput.value.trim().toLowerCase(),
+        password: passwordInput.value,
+        firstName: document.getElementById('firstName').value.trim(),
+        lastName: document.getElementById('lastName').value.trim(),
+        rut: rutInput.value.trim().replace(/[.\s]/g, '').toUpperCase(),
+        phone: phone.startsWith('56') && phone.length === 11 ? '+' + phone : '+56' + phone,
+        gender: document.getElementById('gender').value || undefined,
+        nationality: document.getElementById('nationality').value,
+        birthDate: document.getElementById('birthDate').value,
+        terms: document.getElementById('terms').checked
+      };
+      await EspaciosAPI.request('/auth/register', { method: 'POST', body });
+      localStorage.removeItem('espacioschile_user');
       window.location.href = 'login.html?registrado=1';
-    } catch (_) {
-      showError('No se pudo guardar la demostración en este navegador. Revisa el almacenamiento local.');
+    } catch (error) {
+      showError(error.message);
+      boton.disabled = false;
     }
   });
 </script>

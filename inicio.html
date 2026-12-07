@@ -663,7 +663,7 @@
   function obtenerSesion() {
     try {
       const datos = JSON.parse(localStorage.getItem('espacioschile_user'));
-      return datos && datos.isLoggedIn ? datos : null;
+      return datos && datos.isLoggedIn && datos.accessToken ? datos : null;
     } catch (_) {
       return null;
     }

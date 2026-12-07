@@ -31,7 +31,7 @@
     return;
   }
 
-  if (!session || !session.isLoggedIn) return;
+  if (!session || !session.isLoggedIn || !session.accessToken) return;
 
   const topBar = document.querySelector('header') || document.querySelector('body > nav');
   if (!topBar) return;
@@ -52,7 +52,7 @@
   const role = (session.rol || '').toLowerCase();
   let panelUrl = '../propietario/dashboardpropietario.html';
   if (role === 'admin') panelUrl = '../admin/moderaciondeespacios.html';
-  if (role === 'cliente') panelUrl = '../explorer/buscadorespacios.html';
+  if (role === 'cliente') panelUrl = '../cliente/mi-actividad.html';
 
   const previousImage = avatarLink && avatarLink.querySelector('img');
   const profileImageUrl = session.fotoPerfil

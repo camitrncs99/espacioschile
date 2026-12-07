@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ConflictException, InternalServerErrorException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Usuario } from './entities/user.entity';
@@ -45,25 +45,21 @@ export class UsersService {
     fechaNacimiento: string;
     terminosAceptadosEn: Date;
   }): Promise<Usuario> {
-    const newUser = this.usersRepository.create(userData);
-    const savedUser = await this.usersRepository.save(newUser);
-
-    const clientRole = await this.rolesRepository.findOne({
-      where: { nombre: RoleName.CLIENTE },
-    });
-    if (clientRole) {
-      const userRole = this.userRolesRepository.create({
-        usuarioId: savedUser.id,
-        rolId: clientRole.id,
+    try {
+      const id = await this.usersRepository.manager.transaction(async (manager) => {
+        const users = manager.getRepository(Usuario);
+        const roles = manager.getRepository(Rol);
+        const clientRole = await roles.findOne({ where: { nombre: RoleName.CLIENTE } });
+        if (!clientRole) throw new InternalServerErrorException('No existe el rol de cliente');
+        const saved = await users.save(users.create(userData));
+        await manager.save(UsuarioRol, { usuarioId: saved.id, rolId: clientRole.id });
+        await manager.save(Perfil, { usuarioId: saved.id });
+        return saved.id;
       });
-      await this.userRolesRepository.save(userRole);
+      return (await this.findById(id)) as Usuario;
+    } catch (error) {
+      if (error?.code === '23505') throw new ConflictException('El correo o RUT ya está registrado');
+      throw error;
     }
-
-    const profile = this.profilesRepository.create({
-      usuarioId: savedUser.id,
-    });
-    await this.profilesRepository.save(profile);
-
-    return (await this.findById(savedUser.id)) as Usuario;
   }
 }
