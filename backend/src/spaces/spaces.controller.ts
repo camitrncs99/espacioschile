@@ -24,6 +24,11 @@ export class SpacesController {
     return await this.spacesService.search(searchDto);
   }
 
+  @Get('catalog')
+  async catalog() {
+    return this.spacesService.catalog();
+  }
+
   @Get('mine')
   @UseGuards(JwtAuthGuard)
   async mine(@CurrentUser() user: User) {

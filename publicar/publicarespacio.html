@@ -180,7 +180,7 @@
 <!-- Aviso de activación de propietario para clientes registrados -->
 <div id="habilitar-propietario" class="hidden w-full max-w-4xl mb-md bg-surface-container-lowest border border-outline-variant rounded-xl p-md shadow-sm" role="region" aria-label="Habilitar funciones de propietario">
   <h2 class="font-title-lg text-title-lg text-primary font-bold mb-xs">Publica también como propietario</h2>
-  <p class="font-body-md text-body-md text-on-surface-variant mb-sm">Tu cuenta seguirá permitiéndote solicitar arriendos. Para publicar espacios, primero debes habilitar las funciones de propietario. Esta acción no verifica tu identidad ni aprueba automáticamente las publicaciones.</p>
+  <p class="font-body-md text-body-md text-on-surface-variant mb-sm">Tu cuenta seguirá permitiéndote solicitar arriendos. Para publicar espacios, primero debes habilitar las funciones de propietario. La habilitación y verificación de identidad de nuevas cuentas están pendientes de integración.</p>
   <button id="activar-propietario" type="button" class="bg-secondary text-on-secondary px-md py-sm rounded-lg font-semibold hover:opacity-90">Habilitar funciones de propietario</button>
 </div>
 <p id="publicacion-error" class="hidden w-full max-w-4xl mb-md p-sm rounded-lg bg-error-container text-on-error-container text-sm" role="alert"></p>
@@ -448,10 +448,10 @@
 </div>
 </label>
 <label class="flex items-center p-sm border border-outline-variant rounded-lg cursor-pointer hover:bg-surface-container-low transition-colors has-[:checked]:border-primary has-[:checked]:bg-surface-container">
-<input class="form-radio h-5 w-5 text-primary border-outline-variant focus:ring-primary mr-md" name="modalidad" type="radio" value="todas">
+<input class="form-radio h-5 w-5 text-primary border-outline-variant focus:ring-primary mr-md" name="modalidad" type="radio" value="semana">
 <div class="flex-grow">
-<span class="font-label-md text-label-md font-bold block">Abierto a todas las modalidades</span>
-<span class="font-body-sm text-body-sm text-on-surface-variant">Flexibilidad total: permite reservas por hora, día, mes o periodos prolongados.</span>
+<span class="font-label-md text-label-md font-bold block">Semanal</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Arriendos por semanas completas.</span>
 </div>
 </label></div>
 </div>
@@ -523,7 +523,7 @@
         }
     </script>
 <script>
-  // Prototipo exclusivamente frontend: nunca constituye autorización real del servidor.
+  // El backend valida el rol y la identidad al recibir la publicación.
   const PASO1_KEY = 'espaciosChilePublicacionPaso1';
   let sesionPublicacion = null;
 
@@ -537,7 +537,7 @@
   function recuperarSesionPublicacion() {
     try {
       const sesion = JSON.parse(localStorage.getItem('espacioschile_user') || 'null');
-      return sesion && sesion.isLoggedIn ? sesion : null;
+      return sesion && sesion.isLoggedIn && sesion.accessToken ? sesion : null;
     } catch (_) { return null; }
   }
 
@@ -561,25 +561,17 @@
   }
 
   document.getElementById('activar-propietario').addEventListener('click', () => {
-    if (!comprobarAccesoPublicacion()) return;
-    if (String(sesionPublicacion.rol).toUpperCase() !== 'CLIENTE') return;
-    if (!window.confirm('¿Deseas habilitar las funciones de propietario en esta misma cuenta? Continuarás teniendo acceso a las funciones de cliente.')) return;
-    sesionPublicacion.rol = 'PROPIETARIO';
-    sesionPublicacion.propietarioHabilitado = true;
-    localStorage.setItem('espacioschile_user', JSON.stringify(sesionPublicacion));
-    try {
-      const habilitados = JSON.parse(localStorage.getItem('espacioschile_demo_propietarios') || '{}');
-      habilitados[String(sesionPublicacion.email || '').toLowerCase()] = true;
-      localStorage.setItem('espacioschile_demo_propietarios', JSON.stringify(habilitados));
-    } catch (_) { /* La activación sigue en la sesión actual */ }
-    document.getElementById('habilitar-propietario').classList.add('hidden');
-    document.getElementById('publicacion-error').classList.add('hidden');
+    avisoPublicacion('La habilitación de nuevos propietarios todavía no está disponible. Usa una cuenta propietaria verificada para probar el flujo.');
   });
 
   function continuarPublicacion() {
     if (!comprobarAccesoPublicacion()) return;
     if (String(sesionPublicacion.rol).toUpperCase() !== 'PROPIETARIO') {
       avisoPublicacion('Primero habilita las funciones de propietario para continuar.');
+      return;
+    }
+    if (sesionPublicacion.kycStatus !== 'VERIFICADO') {
+      avisoPublicacion('Debes tener la identidad verificada antes de publicar.');
       return;
     }
     const elegido = document.querySelector('.card-selectable.selected');

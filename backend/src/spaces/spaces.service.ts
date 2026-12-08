@@ -5,6 +5,8 @@ import { Espacio } from './entities/space.entity';
 import { Publicacion, PublicationStatus } from './entities/publication.entity';
 import { Fotografia } from './entities/space-image.entity';
 import { EspacioAmenidad } from './entities/space-amenity.entity';
+import { TipoEspacio } from './entities/space-type.entity';
+import { Amenidad } from './entities/amenity.entity';
 import { SearchSpacesDto } from './dto/search-spaces.dto';
 import { CreateSpaceDto } from './dto/create-space.dto';
 import { Usuario, KycStatus } from '../users/entities/user.entity';
@@ -26,7 +28,7 @@ export class SpacesService {
   async create(
     createSpaceDto: CreateSpaceDto,
     owner: Usuario,
-  ): Promise<Publicacion> {
+  ): Promise<{ id: string; estado: PublicationStatus }> {
     this.requireRole(owner, RoleName.PROPIETARIO);
     if (owner.estadoVerificacion !== KycStatus.VERIFICADO) {
       throw new ForbiddenException('Debes verificar tu identidad antes de publicar');
@@ -34,59 +36,54 @@ export class SpacesService {
     if (!createSpaceDto.images?.length || createSpaceDto.images.length > 5) {
       throw new BadRequestException('Debes incluir entre 1 y 5 fotografías');
     }
-    const newSpace = this.spacesRepository.create({
-      propietarioId: owner.id,
-      tipoId: createSpaceDto.tipoId,
-      region: createSpaceDto.region || 'Región Metropolitana',
-      comuna: createSpaceDto.commune,
-      direccionPrivada: createSpaceDto.addressStreet,
-      ubicacion: {
-        type: 'Point',
-        coordinates: [createSpaceDto.lng, createSpaceDto.lat],
-      },
-      superficieM2: createSpaceDto.surfaceM2 ?? null,
-      capacidad: createSpaceDto.capacityPeople ?? null,
-    });
-
-    const savedSpace = await this.spacesRepository.save(newSpace);
-
-    if (createSpaceDto.amenityIds && createSpaceDto.amenityIds.length > 0) {
-      const amenityEntities = createSpaceDto.amenityIds.map((amenidadId) =>
-        this.spaceAmenitiesRepository.create({
-          espacioId: savedSpace.id,
-          amenidadId,
-        }),
-      );
-      await this.spaceAmenitiesRepository.save(amenityEntities);
+    if (createSpaceDto.images.some(image => image.length > 2000000 || !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(image))) {
+      throw new BadRequestException('Las fotografías deben ser JPEG válidos y comprimidos');
     }
-
-    const newPublication = this.publicationsRepository.create({
-      espacioId: savedSpace.id,
-      titulo: createSpaceDto.title,
-      descripcion: createSpaceDto.description,
-      modalidad: createSpaceDto.pricingMode,
-      precioUnitario: createSpaceDto.unitPrice,
-      condiciones: createSpaceDto.condiciones ?? null,
-      estado: PublicationStatus.PENDIENTE_REVISION,
+    const id = await this.spacesRepository.manager.transaction(async (manager) => {
+      const spaces = manager.getRepository(Espacio);
+      const publications = manager.getRepository(Publicacion);
+      const photos = manager.getRepository(Fotografia);
+      const links = manager.getRepository(EspacioAmenidad);
+      const type = await manager.getRepository(TipoEspacio).findOneBy({ id: createSpaceDto.tipoId });
+      if (!type) throw new BadRequestException('Tipo de espacio inexistente');
+      const amenityIds = [...new Set(createSpaceDto.amenityIds || [])];
+      for (const amenidadId of amenityIds) {
+        if (!(await manager.getRepository(Amenidad).findOneBy({ id: amenidadId }))) {
+          throw new BadRequestException('Amenidad inexistente');
+        }
+      }
+      const space = await spaces.save(spaces.create({
+        propietarioId: owner.id,
+        tipoId: createSpaceDto.tipoId,
+        region: createSpaceDto.region || 'Región Metropolitana',
+        comuna: createSpaceDto.commune,
+        direccionPrivada: createSpaceDto.addressStreet,
+        ubicacion: { type: 'Point', coordinates: [createSpaceDto.lng, createSpaceDto.lat] },
+        superficieM2: createSpaceDto.surfaceM2 ?? null,
+        capacidad: createSpaceDto.capacityPeople ?? null,
+      }));
+      if (amenityIds.length) await links.save(amenityIds.map(amenidadId => links.create({ espacioId: space.id, amenidadId })));
+      const publication = await publications.save(publications.create({
+        espacioId: space.id,
+        titulo: createSpaceDto.title,
+        descripcion: createSpaceDto.description,
+        modalidad: createSpaceDto.pricingMode,
+        precioUnitario: createSpaceDto.unitPrice,
+        condiciones: createSpaceDto.condiciones ?? null,
+        estado: PublicationStatus.PENDIENTE_REVISION,
+      }));
+      await photos.save(createSpaceDto.images.map((url, index) => photos.create({
+        publicacionId: publication.id, archivoUrl: url, orden: index + 1,
+      })));
+      return publication.id;
     });
+    return { id, estado: PublicationStatus.PENDIENTE_REVISION };
+  }
 
-    const savedPublication =
-      await this.publicationsRepository.save(newPublication);
-
-    if (createSpaceDto.images && createSpaceDto.images.length > 0) {
-      const imageEntities = createSpaceDto.images
-        .slice(0, 5)
-        .map((url, index) =>
-          this.imagesRepository.create({
-            publicacionId: savedPublication.id,
-            archivoUrl: url,
-            orden: index + 1,
-          }),
-        );
-      await this.imagesRepository.save(imageEntities);
-    }
-
-    return await this.findOne(savedPublication.id);
+  async catalog() {
+    const types = await this.spacesRepository.manager.getRepository(TipoEspacio).find({ order: { nombre: 'ASC' } });
+    const amenities = await this.spacesRepository.manager.getRepository(Amenidad).find({ order: { nombre: 'ASC' } });
+    return { types: types.map(({ id, nombre }) => ({ id, nombre })), amenities: amenities.map(({ id, nombre }) => ({ id, nombre })) };
   }
 
   async search(filters: SearchSpacesDto) {
@@ -168,6 +165,12 @@ export class SpacesService {
 
   private panelView(p: Publicacion) {
     const e = p.espacio;
+    let reglas: Record<string, string> = {};
+    try {
+      const parsed = JSON.parse(p.condiciones || '{}');
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) reglas = parsed;
+    } catch { /* Las condiciones de la semilla pueden ser texto libre. */ }
+
     return {
       id: p.id,
       titulo: p.titulo,
@@ -185,6 +188,7 @@ export class SpacesService {
       fechaRevision: p.fechaRevision,
       motivoRechazo: p.motivoRevision,
       condiciones: p.condiciones,
+      reglas,
       amenities: (e.espacioAmenidades || []).map((a) => a.amenidad?.nombre).filter(Boolean),
       photos: [...(p.fotografias || [])].sort((a, b) => a.orden - b.orden).map((f) => f.archivoUrl),
     };

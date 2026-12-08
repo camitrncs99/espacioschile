@@ -275,7 +275,7 @@
   }
   function access() {
     const user = read(localStorage, 'espacioschile_user');
-    if (!user?.isLoggedIn) {
+    if (!user?.isLoggedIn || !user.accessToken) {
       location.replace('../auth/login.html?next=publicar');
       return false;
     }

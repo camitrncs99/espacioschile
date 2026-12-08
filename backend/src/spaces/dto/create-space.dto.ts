@@ -5,6 +5,8 @@ import {
   IsOptional,
   IsArray,
   Min,
+  Max,
+  MaxLength,
   IsNotEmpty,
   IsUUID,
   ArrayMinSize,
@@ -16,6 +18,7 @@ import { PricingModality } from '../entities/publication.entity';
 export class CreateSpaceDto {
   @IsNotEmpty({ message: 'El título es obligatorio' })
   @IsString()
+  @MaxLength(150)
   title: string;
 
   @IsNotEmpty({ message: 'La descripción es obligatoria' })
@@ -51,10 +54,14 @@ export class CreateSpaceDto {
 
   @Type(() => Number)
   @IsNumber()
+  @Min(-90)
+  @Max(90)
   lat: number;
 
   @Type(() => Number)
   @IsNumber()
+  @Min(-180)
+  @Max(180)
   lng: number;
 
   @IsEnum(PricingModality)
@@ -74,10 +81,9 @@ export class CreateSpaceDto {
   @IsUUID('4', { each: true })
   amenityIds?: string[];
 
-  @IsOptional()
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(5)
   @IsString({ each: true })
-  images?: string[];
+  images: string[];
 }
