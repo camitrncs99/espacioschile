@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard General | EspaciosChile</title>
+<link rel="stylesheet" href="../soporte.css"><link rel="stylesheet" href="panel-admin.css">
+<style>
+.dashboard-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}.dashboard-heading h1{margin:0}.dashboard-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:16px;margin:24px 0}.dashboard-grid article{margin:0;padding:20px;display:flex;flex-direction:column;gap:10px}.dashboard-grid h2{font-size:18px;margin:0}.dashboard-value{font-size:32px;font-weight:700;color:#001e40;line-height:1.15}.dashboard-grid p{margin:0;font-size:14px;line-height:1.55}.dashboard-grid a{margin-top:auto;font-weight:650;font-size:14px}.dashboard-grid .dashboard-caption{font-size:12px;color:#737780}#dashboard-error{color:#93000a}
+</style></head>
+<body data-admin-section="dashboard">
+<main>
+<div class="dashboard-heading"><div><h1>Dashboard General</h1><p>Resumen de la operación de EspaciosChile.</p></div><button id="dashboard-refresh" type="button">Actualizar indicadores</button></div>
+<p class="notice">Ambiente académico de pruebas. Los indicadores se consultan desde PostgreSQL y los importes económicos son simulados.</p>
+<p id="dashboard-updated" role="status" aria-live="polite">Consultando indicadores…</p>
+<p id="dashboard-error" role="alert"></p>
+<div class="dashboard-grid">
+<article><h2>Usuarios y propietarios</h2><strong class="dashboard-value" data-stat="usuarios">—</strong><p>Usuarios registrados</p><p><b data-stat="propietarios_activos">—</b> propietarios activos · <b data-stat="usuarios_verificados">—</b> identidades verificadas</p><a href="directoriodeusuarios.html">Ir a Usuarios y Propietarios</a></article>
+<article><h2>Moderación de espacios</h2><strong class="dashboard-value" data-stat="publicaciones">—</strong><p>Publicaciones registradas</p><p><b data-stat="publicaciones_pendientes">—</b> por revisar · <b data-stat="publicaciones_aprobadas">—</b> aprobadas</p><a href="moderaciondeespacios.html">Ir a Moderación de Espacios</a></article>
+<article><h2>Verificación de identidad</h2><strong class="dashboard-value" data-stat="kyc_pendientes">—</strong><p>Solicitudes KYC en revisión</p><a href="../verificacion/verificaciondeidentidadyKYC.html">Ir a Verificación de Identidad</a></article>
+<article><h2>Solicitudes y reservas</h2><strong class="dashboard-value" data-stat="solicitudes">—</strong><p>Solicitudes de arriendo registradas</p><p><b data-stat="solicitudes_pendientes">—</b> pendientes o en KYC · <b data-stat="reservas">—</b> reservas totales · <b data-stat="reservas_confirmadas">—</b> confirmadas</p><a href="transaccionesypagos.html">Consultar transacciones y reservas vinculadas</a></article>
+<article><h2>Transacciones y pagos</h2><strong class="dashboard-value" data-stat="transacciones">—</strong><p>Intentos de pago registrados</p><p><b data-stat="pagos_aprobados">—</b> aprobados · <b data-stat="pagos_revision">—</b> en revisión administrativa</p><p>Bruto: <b data-money="bruto_simulado">—</b> · Comisión: <b data-money="comision_simulada">—</b></p><a href="transaccionesypagos.html">Ir a Transacciones y Pagos</a></article>
+<article><h2>Incidencias de soporte</h2><strong class="dashboard-value" data-stat="incidencias_abiertas">—</strong><p>Incidencias abiertas o en revisión</p><p><b data-stat="incidencias_resueltas">—</b> resueltas</p><a href="incidencias.html">Ir a Incidencias de soporte</a></article>
+<article><h2>Auditoría y configuración</h2><strong class="dashboard-value" data-stat="eventos_auditoria">—</strong><p>Acciones registradas en auditoría</p><p class="dashboard-caption">Último evento: <span id="last-audit">—</span></p><a href="auditoria.html">Ir a Auditoría y Configuración</a></article>
+</div>
+</main>
+<footer><a href="../politica-de-privacidad.html">Privacidad</a></footer>
+<script src="../api.js"></script><script src="panel-admin.js"></script><script src="dashboard.js"></script>
+</body></html>

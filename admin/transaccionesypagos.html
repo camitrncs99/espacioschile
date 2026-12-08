@@ -4,9 +4,10 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Transacciones y pagos | EspaciosChile</title>
 <link rel="stylesheet" href="../soporte.css"><link rel="stylesheet" href="../movimientos-pago.css">
+<link rel="stylesheet" href="../admin/panel-admin.css">
 </head>
-<body>
-<header><a class="brand" href="moderaciondeespacios.html">EspaciosChile · Backoffice</a><nav><a href="moderaciondeespacios.html">Moderación</a><a href="directoriodeusuarios.html">Usuarios</a><a href="../verificacion/verificaciondeidentidadyKYC.html">Identidad</a><b>Transacciones y pagos</b><a href="incidencias.html">Incidencias</a><button id="payment-logout" type="button">Cerrar sesión</button></nav></header>
+<body data-admin-section="payments">
+
 <main data-payment-panel="admin">
 <h1>Transacciones y pagos</h1><p>Supervisa los intentos de pago registrados y su vínculo con solicitudes y reservas.</p>
 <p class="notice"><strong>Ambiente académico de pruebas.</strong> No se efectúan cobros, devoluciones, transferencias ni liquidaciones reales. Un pago en revisión no equivale a una reserva confirmada.</p>
@@ -27,6 +28,7 @@
 <dialog class="payment-dialog" id="payment-detail"><h2>Expediente de transacción</h2><div id="payment-fields"></div><button id="payment-close" type="button">Cerrar</button></dialog>
 </main>
 <footer><a href="moderaciondeespacios.html">Volver a Moderación</a><a href="../politica-de-privacidad.html">Privacidad</a></footer>
-<script src="../api.js"></script><script src="../movimientos-pago.js"></script>
+<script src="../api.js"></script>
+<script src="../admin/panel-admin.js"></script><script src="../movimientos-pago.js"></script>
 </body>
 </html>
