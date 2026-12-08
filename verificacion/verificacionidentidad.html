@@ -12,6 +12,7 @@
 <section id="owner" hidden><h2>Funciones de propietario</h2><p id="owner-info">Puedes habilitar la publicación y conservar las funciones de cliente de tu misma cuenta.</p><button class="primary" id="activate" type="button">Habilitar funciones de propietario</button><a id="publish" href="../publicar/publicarespacio.html" hidden>Publicar un espacio</a></section>
 <p id="message" role="status" aria-live="polite"></p></main><footer><a href="../politica-de-privacidad.html">Privacidad</a><a href="../contacto.html">Contacto Local</a><a href="../inicio.html">Inicio</a></footer><script src="../api.js"></script>
 <script src="../propietario/panel-propietario.js"></script>
+<script src="../avatar-session.js"></script>
 <script>
 (()=>{'use strict';const $=id=>document.getElementById(id),session=EspaciosAPI.getSession();const names=['frente','reverso','selfie'],images={},labels={NO_VERIFICADO:'No verificada',EN_VERIFICACION:'En revisión',VERIFICADO:'Verificada (pruebas)',RECHAZADO:'Rechazada',REVOCADA:'Revocada'};const date=d=>new Date(d).toLocaleString('es-CL',{timeZone:'America/Santiago',dateStyle:'short',timeStyle:'short'});
 function msg(t,ok=false){$('message').textContent=t;$('message').className=ok?'success':'error'}

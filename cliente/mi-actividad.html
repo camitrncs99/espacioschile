@@ -42,9 +42,6 @@
     </script>
     <style>
         body { font-family: 'Inter', sans-serif; }
-        .tab-active { border-bottom: 2px solid #001e40; color: #001e40; font-weight: 600; }
-        .tab-inactive { color: #43474f; border-bottom: 2px solid transparent; }
-        .tab-inactive:hover { color: #001e40; border-bottom: 2px solid #c3c6d1; }
     </style>
 <script>
         // Comprobación temprana para evitar mostrar la vista a visitantes.
@@ -62,8 +59,9 @@
         })();
     </script>
 <link rel="stylesheet" href="../valoraciones.css">
+<link rel="stylesheet" href="../propietario/panel-propietario.css">
 </head>
-<body class="bg-surface text-on-surface min-h-screen flex flex-col">
+<body data-client-section="activity" class="bg-surface text-on-surface min-h-screen flex flex-col">
 
     <!-- TopNavBar -->
     <header class="bg-surface-container-lowest border-b border-outline-variant sticky top-0 z-40">
@@ -91,28 +89,9 @@
             <p class="text-on-surface-variant">Revisa el estado de tus solicitudes y gestiona tus reservas de espacios.</p>
         </div>
 
-        <div class="mb-6 rounded-xl border border-outline-variant bg-white p-4"><a class="font-semibold text-primary underline" href="../propietario/configuracion.html">Mi perfil personal</a><p class="text-sm text-on-surface-variant mt-1">Consulta y edita tus datos de perfil.</p></div>
-        <div class="mb-6 rounded-xl border border-outline-variant bg-white p-4"><a class="font-semibold text-primary underline" href="../verificacion/verificacionidentidad.html">Verificación de identidad y funciones de propietario</a><p class="text-sm text-on-surface-variant mt-1">Consulta tu estado y solicita una verificación voluntaria.</p></div>
-
-        <!-- Tabs Navegación -->
-        <div class="border-b border-outline-variant mb-6">
-            <ul class="flex overflow-x-auto text-sm md:text-base whitespace-nowrap" role="tablist">
-                <li class="mr-6">
-                    <button class="pb-3 tab-active" onclick="switchTab('pendientes', this)">Pendientes</button>
-                </li>
-                <li class="mr-6">
-                    <button class="pb-3 tab-inactive" onclick="switchTab('por-pagar', this)">Por Pagar</button>
-                </li>
-                <li class="mr-6">
-                    <button class="pb-3 tab-inactive" onclick="switchTab('confirmadas', this)">Confirmadas</button>
-                </li>
-                <li>
-                    <button class="pb-3 tab-inactive" onclick="switchTab('historial', this)">Historial</button>
-                </li>
-            </ul>
-        </div>
-
-        <!-- PANELES DE CONTENIDO (Solicitudes guardadas en este navegador) -->
+        <div id="activity-notice" aria-live="polite"></div>
+        <h2 id="activity-heading" class="text-xl font-bold text-primary mb-4">Solicitudes pendientes</h2>
+        <!-- Secciones de reservas, seleccionadas desde el menú lateral. -->
         <div id="tab-contents">
             <div id="panel-pendientes" class="block space-y-4"></div>
             <div id="panel-por-pagar" class="hidden space-y-4"></div>
@@ -124,6 +103,7 @@
 
     <script src="../api.js"></script>
 <script src="../valoraciones.js"></script>
+<script src="../propietario/panel-propietario.js"></script>
     <script>
     (() => {
       'use strict';
@@ -172,7 +152,7 @@
         button.type = 'button'; button.addEventListener('click',()=>showDetail(r)); right.append(button);
         if (r.estado==='EN_VERIFICACION_KYC') {
           const verify=make('a','text-sm bg-primary text-white rounded-lg px-4 py-2 font-semibold', ['ESPERANDO_ENVIO_1','ESPERANDO_REENVIO_2'].includes(r.kycEtapa)?'Enviar evidencia de identidad':'Consultar verificación');
-          verify.href='../verificacion/verificacionidentidad.html';right.append(verify);
+          verify.href='../verificacion/verificacionidentidad.html?panel=cliente';right.append(verify);
         }
         if (tab === 'por-pagar') {
           const pay=make('button','text-sm bg-primary text-white rounded-lg px-4 py-2 font-semibold','Pagar con Webpay (prueba)');
@@ -184,7 +164,7 @@
           cancel.type='button';cancel.onclick=async()=>{
             if(!confirm('¿Cancelar esta solicitud? Se liberará cualquier retención vigente. Si existe un pago autorizado tardíamente, quedará en revisión administrativa.'))return;
             cancel.disabled=true;
-            try{await EspaciosAPI.request('/bookings/'+encodeURIComponent(r.id)+'/cancel',{method:'PATCH',authenticated:true});await refresh();document.querySelector('ul[role="tablist"] button[onclick*="historial"]')?.click()}
+            try{await EspaciosAPI.request('/bookings/'+encodeURIComponent(r.id)+'/cancel',{method:'PATCH',authenticated:true});await refresh();window.switchTab('historial')}
             catch(error){alert(error.message);cancel.disabled=false;}
           };right.append(cancel);
         }
@@ -258,14 +238,27 @@
           else panel.append(make('p','rounded-xl border border-outline-variant bg-white p-6 text-on-surface-variant',tab==='por-pagar'?'No tienes solicitudes aprobadas pendientes de pago.':tab==='confirmadas'?'Todavía no tienes reservas confirmadas.':tab==='historial'?'Aún no hay solicitudes en tu historial.':'No tienes solicitudes pendientes.'));
         }
       }
-      window.switchTab = (tabId,button) => {
+      const headings={'pendientes':'Solicitudes pendientes','por-pagar':'Solicitudes por pagar','confirmadas':'Reservas confirmadas','historial':'Historial de solicitudes y reservas'};
+      window.switchTab = (tabId, mode='push') => {
         if (!tabIds.includes(tabId)) return;
         for (const tab of tabIds) document.getElementById('panel-'+tab).classList.toggle('hidden',tab!==tabId);
-        document.querySelectorAll('ul[role="tablist"] button').forEach(btn=>{
-          btn.classList.toggle('tab-active',btn===button);
-          btn.classList.toggle('tab-inactive',btn!==button);
-        });
+        document.getElementById('activity-heading').textContent=headings[tabId];
+        const url=new URL(location.href);
+        if(mode!=='none'){
+          url.searchParams.set('vista',tabId);
+          url.searchParams.delete('webpay');
+          if(url.href!==location.href) {
+            if(mode==='replace')history.replaceState(null,'',url);
+            else history.pushState(null,'',url);
+          }
+        }
+        window.OwnerPanel?.refresh();
       };
+      const currentTab=()=>{
+        const view=new URLSearchParams(location.search).get('vista');
+        return tabIds.includes(view)?view:'pendientes';
+      };
+      window.addEventListener('popstate',()=>window.switchTab(currentTab(),'none'));
       async function refresh(){
         try{records=await EspaciosAPI.request('/bookings/my-bookings',{authenticated:true});loadError='';}
         catch(e){records=[];loadError=e.message;}
@@ -276,11 +269,9 @@
       const messages={aprobado:'Webpay aprobó el pago de prueba. Consulta la reserva confirmada.',rechazado:'Pago de prueba rechazado. Puedes reintentar mientras la retención esté vigente.',cancelado:'No se confirmó el pago. Consulta el estado antes de reintentar.',revision:'El pago requiere revisión administrativa. No se confirmó una reserva.',error:'No fue posible determinar el resultado. Consulta el estado antes de volver a pagar.'};
       if(Object.prototype.hasOwnProperty.call(messages,webpayResult)){
         const banner=make('p','rounded-lg p-4 my-4 '+(webpayResult==='aprobado'?'bg-green-100 text-green-900':'bg-amber-100 text-amber-900'),messages[webpayResult]);
-        document.querySelector('ul[role="tablist"]').before(banner);
-        const tab=webpayResult==='aprobado'?2:1;
-        window.switchTab(tab===2?'confirmadas':'por-pagar',document.querySelectorAll('ul[role="tablist"] button')[tab]);
-        history.replaceState(null,'',location.pathname);
-      }
+        document.getElementById('activity-notice').append(banner);
+        window.switchTab(webpayResult==='aprobado'?'confirmadas':webpayResult==='revision'?'pendientes':'por-pagar','replace');
+      }else window.switchTab(currentTab(),'none');
       refresh();
     })();
     </script>
