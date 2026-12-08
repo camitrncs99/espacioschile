@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException, ForbiddenException, BadRequestException, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 import { Espacio } from './entities/space.entity';
 import { Publicacion, PublicationStatus } from './entities/publication.entity';
 import { Fotografia } from './entities/space-image.entity';
@@ -198,6 +198,66 @@ export class SpacesService {
     'espacio', 'espacio.tipo', 'espacio.propietario',
     'espacio.espacioAmenidades', 'espacio.espacioAmenidades.amenidad', 'fotografias',
   ];
+
+  private async ownedSpace(manager: EntityManager, id: string, user: Usuario, lock = false): Promise<string> {
+    this.requireRole(user, RoleName.PROPIETARIO);
+    const rows = await manager.query(
+      'SELECT e.id_espacio FROM espacios e JOIN publicaciones p ON p.espacio_id=e.id_espacio WHERE p.id_publicacion=$1 AND e.propietario_id=$2' + (lock ? ' FOR UPDATE OF e' : ''),
+      [id, user.id],
+    );
+    if (!rows.length) throw new NotFoundException('No se encontró una publicación propia');
+    return rows[0].id_espacio;
+  }
+
+  async availability(id: string, user: Usuario) {
+    const manager = this.spacesRepository.manager;
+    const space = await this.ownedSpace(manager, id, user);
+    const events = await manager.query(
+      `SELECT id_bloqueo AS id,inicio,fin,motivo,'BLOQUEO' AS tipo FROM bloqueos_excepcionales WHERE espacio_id=$1
+       UNION ALL SELECT id_reserva,inicio,fin,NULL,'RESERVA' FROM reservas WHERE espacio_id=$1 AND estado IN ('CONFIRMADA','FINALIZADA')
+       UNION ALL SELECT id_retencion,inicio,fin,NULL,'RETENCION' FROM retenciones WHERE espacio_id=$1 AND estado='VIGENTE' AND vence_en>NOW()
+       UNION ALL SELECT s.id_solicitud,s.inicio,s.fin,NULL,'SOLICITUD' FROM solicitudes_arriendo s JOIN publicaciones p ON p.id_publicacion=s.publicacion_id WHERE p.espacio_id=$1 AND s.estado IN ('PENDIENTE_APROBACION','EN_VERIFICACION_KYC')
+       ORDER BY inicio`, [space],
+    );
+    return { events };
+  }
+
+  async createBlock(id: string, body: { startDate: string; endDate: string; reason?: string }, user: Usuario) {
+    const start = new Date(body?.startDate);
+    const end = new Date(body?.endDate);
+    if (typeof body?.startDate !== 'string' || typeof body?.endDate !== 'string' ||
+        !Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || start < new Date() || end <= start) {
+      throw new BadRequestException('Ingresa un período futuro válido');
+    }
+    if (body.reason !== undefined && (typeof body.reason !== 'string' || body.reason.length > 250)) {
+      throw new BadRequestException('El motivo admite hasta 250 caracteres');
+    }
+    return this.spacesRepository.manager.transaction(async manager => {
+      const space = await this.ownedSpace(manager, id, user, true);
+      const conflict = await manager.query(
+        `SELECT 1 FROM reservas WHERE espacio_id=$1 AND estado IN ('CONFIRMADA','FINALIZADA') AND inicio<$3 AND fin>$2
+         UNION ALL SELECT 1 FROM retenciones WHERE espacio_id=$1 AND estado='VIGENTE' AND vence_en>NOW() AND inicio<$3 AND fin>$2
+         UNION ALL SELECT 1 FROM bloqueos_excepcionales WHERE espacio_id=$1 AND inicio<$3 AND fin>$2 LIMIT 1`,
+        [space, start, end],
+      );
+      if (conflict.length) throw new ConflictException('El período coincide con una reserva, retención o bloqueo existente');
+      const rows = await manager.query(
+        'INSERT INTO bloqueos_excepcionales (espacio_id,inicio,fin,motivo) VALUES ($1,$2,$3,$4) RETURNING id_bloqueo AS id,inicio,fin,motivo',
+        [space, start, end, body.reason?.trim() || null],
+      );
+      return rows[0];
+    });
+  }
+
+  async removeBlock(id: string, blockId: string, user: Usuario) {
+    return this.spacesRepository.manager.transaction(async manager => {
+      const space = await this.ownedSpace(manager, id, user, true);
+      const rows = await manager.query('SELECT id_bloqueo FROM bloqueos_excepcionales WHERE espacio_id=$1 AND id_bloqueo=$2', [space, blockId]);
+      if (!rows.length) throw new NotFoundException('Bloqueo no encontrado');
+      await manager.query('DELETE FROM bloqueos_excepcionales WHERE espacio_id=$1 AND id_bloqueo=$2', [space, blockId]);
+      return { eliminado: true };
+    });
+  }
 
   async listMine(user: Usuario) {
     this.requireRole(user, RoleName.PROPIETARIO);

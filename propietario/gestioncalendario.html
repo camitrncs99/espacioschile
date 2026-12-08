@@ -1,402 +1,53 @@
-<!DOCTYPE html><html class="light" lang="es"><head>
-<meta charset="utf-8">
-<meta content="width=device-width, initial-scale=1.0" name="viewport">
-<title>EspaciosChile - Revisión y Confirmación de Publicación</title>
-<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
-<script id="tailwind-config">
-  tailwind.config = {
-    darkMode: "class",
-    theme: {
-      extend: {
-        "colors": {
-          "primary": "#001e40",
-          "primary-container": "#003366",
-          "secondary": "#006d36",
-          "secondary-container": "#83fba5",
-          "secondary-fixed": "#83fba5",
-          "on-secondary-container": "#00743a",
-          "background": "#f8f9ff",
-          "surface": "#f8f9ff",
-          "surface-container-lowest": "#ffffff",
-          "surface-container-low": "#eff4ff",
-          "surface-container": "#e5eeff",
-          "surface-container-high": "#dce9ff",
-          "on-surface": "#0b1c30",
-          "on-surface-variant": "#43474f",
-          "outline": "#737780",
-          "outline-variant": "#c3c6d1",
-          "primary-fixed": "#d5e3ff",
-          "primary-fixed-dim": "#a7c8ff",
-          "tertiary": "#1b1f20",
-          "error": "#ba1a1a"
-        },
-        "fontFamily": {
-          "sans": ["Inter", "sans-serif"]
-        }
-      }
-    }
-  }
-</script>
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calendario y disponibilidad | EspaciosChile</title>
 <style>
-  body { font-family: 'Inter', sans-serif; }
-  .material-symbols-outlined {
-    font-family: 'Material Symbols Outlined' !important;
-    font-weight: normal;
-    font-style: normal;
-    font-size: 24px;
-    line-height: 1;
-    letter-spacing: normal;
-    text-transform: none;
-    display: inline-block;
-    white-space: nowrap;
-    word-wrap: normal;
-    direction: ltr;
-    font-feature-settings: 'liga';
-    -webkit-font-feature-settings: 'liga';
-    -webkit-font-smoothing: antialiased;
-    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
-  }
-  .material-symbols-filled {
-    font-family: 'Material Symbols Outlined' !important;
-    font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
-  }
+*{box-sizing:border-box}body{margin:0;background:#f5f7fc;color:#0b1c30;font:16px system-ui,sans-serif}a{color:#003366}header,footer{background:white;padding:20px 5%;border-bottom:1px solid #c3c6d1;display:flex;gap:24px;align-items:center;flex-wrap:wrap}header strong{font-size:25px;color:#001e40}nav{display:flex;gap:20px;flex-wrap:wrap}main{max-width:1250px;margin:auto;padding:28px 20px}h1{font-size:32px;margin:0}p{color:#43474f}section{background:white;border:1px solid #c3c6d1;border-radius:14px;padding:20px;margin:20px 0}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}label{display:block;font-weight:600}select,input,button{font:inherit;border:1px solid #c3c6d1;border-radius:8px;padding:10px;background:white;color:#001e40}button{cursor:pointer;font-weight:600}button.primary{background:#001e40;color:white}button:disabled{opacity:.5;cursor:default}input,select{max-width:100%;width:100%;margin-top:6px}#grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.day{min-height:78px;text-align:left;border:1px solid #e1e5ed;padding:8px;border-radius:5px;display:flex;flex-direction:column;gap:4px}.day[aria-pressed=true]{outline:2px solid #003366;background:#eff4ff}.weekday{text-align:center;font-size:13px;font-weight:700;padding:6px}.mark{font-size:11px;display:block;border-radius:4px;padding:3px;overflow-wrap:anywhere}.RESERVA{background:#d7f8e2;color:#006d36}.RETENCION{background:#fff0c7;color:#694900}.BLOQUEO{background:#ffdad6;color:#93000a}.SOLICITUD{background:#d5e3ff;color:#003366}.legend{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.fields{display:grid;grid-template-columns:1fr 1fr;gap:15px}.event{border-top:1px solid #ddd;padding:12px 0;overflow-wrap:anywhere}#message{white-space:pre-wrap;color:#93000a}footer{font-size:14px}@media(max-width:600px){.day{min-height:55px;padding:3px;font-size:12px}.mark{font-size:9px}.fields{grid-template-columns:1fr}section{padding:10px}}
 </style>
 </head>
-<body class="bg-[#f8f9ff] text-on-surface min-h-screen flex flex-col font-sans antialiased">
-<!-- Cabecera Corporativa de EspaciosChile -->
-<header class="bg-white border-b border-outline-variant/60 sticky top-0 z-50 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
-<div class="max-w-[1280px] mx-auto px-6 h-[72px] flex items-center justify-between">
-<div class="flex items-center gap-3">
-<a class="flex items-center gap-2.5 group" href="../inicio.html"><div class="w-9 h-9 rounded-xl bg-primary-container flex items-center justify-center text-white shadow-sm shadow-primary/20"><span class="material-symbols-outlined text-[20px] text-secondary-container">domain</span></div><div class="flex flex-col"><span class="font-bold text-xl tracking-tight text-primary-container leading-none">Espacios<span class="text-secondary font-black">Chile</span></span><span class="text-[9px] font-bold text-outline tracking-wider uppercase mt-0.5">Proptech Inmobiliaria</span></div></a>
-<span class="hidden md:inline-block text-outline-variant ml-2">|</span>
-<span class="hidden md:inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-surface-container text-primary ml-1">
-<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
-        Publicación de Inmueble
-      </span>
-</div>
-<div class="flex items-center gap-3">
-<button class="text-xs font-semibold text-on-surface-variant hover:text-primary transition-colors py-2 px-3 rounded-lg hover:bg-surface-container-low flex items-center gap-1.5" type="button">
-<span class="material-symbols-outlined text-[18px]">bookmark_border</span>
-        Guardar y salir
-      </button>
-<a class="text-on-surface-variant hover:text-primary transition-colors flex items-center justify-center p-2 rounded-full hover:bg-surface-container-high" href="../inicio.html" title="Cerrar">
-<span class="material-symbols-outlined text-[20px]">close</span>
-</a>
-</div>
-</div>
-</header>
-<!-- Main Container -->
-<main class="flex-grow flex flex-col items-center py-8 px-4 sm:px-6 md:px-8 max-w-[1280px] mx-auto w-full">
-<!-- Stepper de 4 Pasos (Identico al estándar institucional de SCREEN_2) -->
-<div class="w-full max-w-3xl mb-8">
-<div class="bg-white border border-outline-variant/60 rounded-2xl p-4 sm:px-8 shadow-sm">
-<div class="flex items-center justify-between relative">
-<div class="absolute left-6 right-6 top-4 h-0.5 bg-surface-container-high -z-0"></div>
-<div class="absolute left-6 w-[88%] top-4 h-0.5 bg-primary-container -z-0 transition-all duration-300"></div>
-<!-- Paso 1 -->
-<div class="flex flex-col items-center gap-1.5 relative z-10">
-<div class="w-8 h-8 rounded-full bg-primary-container text-white flex items-center justify-center font-semibold text-xs shadow-sm ring-4 ring-white">
-<span class="material-symbols-outlined text-[16px]">check</span>
-</div>
-<span class="text-xs font-medium text-on-surface-variant hidden sm:block">1. Tipo</span>
-</div>
-<!-- Paso 2 -->
-<div class="flex flex-col items-center gap-1.5 relative z-10">
-<div class="w-8 h-8 rounded-full bg-primary-container text-white flex items-center justify-center font-semibold text-xs shadow-sm ring-4 ring-white">
-<span class="material-symbols-outlined text-[16px]">check</span>
-</div>
-<span class="text-xs font-medium text-on-surface-variant hidden sm:block">2. Ubicación y Detalles</span>
-</div>
-<!-- Paso 3 -->
-<div class="flex flex-col items-center gap-1.5 relative z-10">
-<div class="w-8 h-8 rounded-full bg-primary-container text-white flex items-center justify-center font-semibold text-xs shadow-sm ring-4 ring-white">
-<span class="material-symbols-outlined text-[16px]">check</span>
-</div>
-<span class="text-xs font-medium text-on-surface-variant hidden sm:block">3. Características</span>
-</div>
-<!-- Paso 4 (Activo - Revisión y Confirmación) -->
-<div class="flex flex-col items-center gap-1.5 relative z-10">
-<div class="w-8 h-8 rounded-full bg-primary-container text-white flex items-center justify-center font-bold text-xs shadow-md ring-4 ring-primary-fixed">
-<span class="material-symbols-outlined text-[16px]">verified</span>
-</div>
-<span class="text-xs font-bold text-primary-container">4. Revisión Final</span>
-</div>
-</div>
-</div>
-</div>
-<!-- Contenido en 2 Columnas (Vista previa amplia + Panel de Aprobación lateral) -->
-<div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6">
-<!-- Columna Principal: Ficha de Vista Previa y Desglose Técnico (8 cols) -->
-<div class="lg:col-span-8 flex flex-col gap-6">
-<!-- Header del formulario -->
-<div class="bg-white rounded-2xl p-6 sm:p-7 border border-outline-variant/60 shadow-sm">
-<div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-surface-container-low text-primary-container text-xs font-semibold uppercase tracking-wider mb-2.5">
-<span class="material-symbols-outlined text-[15px]">task_alt</span>
-          Paso 4 de 4 • Confirmación
-        </div>
-<h1 class="text-2xl sm:text-3xl font-bold text-primary tracking-tight">Revisa y confirma tu publicación</h1>
-<p class="text-sm text-on-surface-variant mt-1.5">
-          Verifica que la información técnica y comercial sea correcta. Tu anuncio será visible para miles de empresas y arrendatarios calificados.
-        </p>
-</div>
-<!-- Tarjeta de Vista Previa del Anuncio (Diseño Corporativo de Alta Fidelidad) -->
-<div class="bg-white rounded-2xl border border-outline-variant/60 shadow-sm overflow-hidden transition-all hover:shadow-md">
-<div class="p-4 sm:p-5 border-b border-outline-variant/40 flex items-center justify-between bg-surface-container-low/30">
-<div class="flex items-center gap-2">
-<span class="material-symbols-outlined text-primary-container text-[20px]">preview</span>
-<h2 class="font-bold text-base text-on-surface">Vista Previa para Arrendatarios</h2>
-</div>
-<span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-secondary-container/60 text-on-secondary-container">
-<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
-            Listo para publicar
-          </span>
-</div>
-<div class="p-5 sm:p-6 flex flex-col gap-5">
-<!-- Imagen y Detalles Principales en Grid Horizontal -->
-<div class="flex flex-col sm:flex-row gap-5">
-<div class="w-full sm:w-56 h-48 sm:h-44 rounded-xl overflow-hidden bg-surface-container shrink-0 relative group">
-<img alt="Bodega Industrial Pudahuel" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB5j9al5JuWM_SHpxIBAwfzK39BAm5hYABiTHZ38csuZ05QAvTx8RGxcBvUSfNb7iLwK2tSAObxkj43UVzhmJ5PELtbvE5CwKdpMBc0xlFR42W-7_sHRXGBWGzLcfs5vQgPyk409AMwKG6NYLxU0EuxR7p24aX0rimrzadUZuxb7Z49R2YkAKcW2DdC6MrVTTqV5tN88EThz9L16bq4ecPEJ-wRtmneN2zTqxjVChIUz1kLM9HoaGmz">
-<span class="absolute top-2.5 left-2.5 bg-primary/90 backdrop-blur-md text-white text-[11px] font-semibold px-2 py-0.5 rounded-md shadow-sm">
-                Bodega Industrial
-              </span>
-<span class="absolute bottom-2.5 right-2.5 bg-black/70 backdrop-blur-md text-white text-[11px] font-semibold px-2 py-0.5 rounded-md flex items-center gap-1">
-<span class="material-symbols-outlined text-[13px]">photo_library</span> 12 fotos
-              </span>
-</div>
-<div class="flex-1 flex flex-col justify-between min-w-0">
-<div>
-<div class="flex items-center gap-2 mb-1.5">
-<span class="bg-primary-fixed/60 text-primary-container text-[11px] font-semibold px-2 py-0.5 rounded">
-                    Modalidad: Mensual / Flexible
-                  </span>
-<span class="text-xs text-outline">•</span>
-<span class="text-xs font-semibold text-secondary flex items-center gap-1">
-<span class="material-symbols-filled text-[13px]">verified</span> Verificado
-                  </span>
-</div>
-<h3 class="font-bold text-lg text-primary leading-snug hover:text-primary-container transition-colors">
-                  Bodega Premium Pudahuel Centro - Parque Industrial Enea
-                </h3>
-<p class="text-xs text-on-surface-variant flex items-center gap-1 mt-1.5">
-<span class="material-symbols-outlined text-[16px] text-outline">location_on</span>
-                  Pudahuel, Santiago Occidental • Región Metropolitana
-                </p>
-</div>
-<!-- Metros y Especificaciones Rápidas -->
-<div class="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-outline-variant/50">
-<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-container-low text-primary-container text-xs font-semibold border border-outline-variant/40">
-<span class="material-symbols-outlined text-[16px]">square_foot</span>
-                  500 m² totales
-                </span>
-<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-container-low text-primary-container text-xs font-semibold border border-outline-variant/40">
-<span class="material-symbols-outlined text-[16px]">height</span>
-                  8.5 m altura al hombro
-                </span>
-<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-container-low text-primary-container text-xs font-semibold border border-outline-variant/40">
-<span class="material-symbols-outlined text-[16px]">local_shipping</span>
-                  Andén de Carga
-                </span>
-</div>
-<!-- Precio destacado -->
-<div class="mt-3 flex items-baseline gap-2">
-<span class="text-2xl font-bold text-primary font-mono tracking-tight">$1.200.000</span>
-<span class="text-xs font-medium text-outline">CLP / mes</span>
-<span class="text-xs text-on-surface-variant font-medium ml-2">(+ IVA si aplica)</span>
-</div>
-</div>
-</div>
-<!-- Servicios y Equipamiento Confirmados (Chips limpios corporativos) -->
-<div class="pt-4 border-t border-outline-variant/50">
-<div class="text-xs font-bold text-outline uppercase tracking-wider mb-2.5">
-              Servicios y Amenidades Incluidas
-            </div>
-<div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-<div class="flex items-center gap-2 p-2.5 rounded-xl bg-surface-container-low/60 border border-outline-variant/40 text-xs font-semibold text-on-surface">
-<span class="w-7 h-7 rounded-lg bg-primary text-white flex items-center justify-center shrink-0">
-<span class="material-symbols-outlined text-[16px]">shield</span>
-</span>
-<span class="truncate">Seguridad 24/7</span>
-</div>
-<div class="flex items-center gap-2 p-2.5 rounded-xl bg-surface-container-low/60 border border-outline-variant/40 text-xs font-semibold text-on-surface">
-<span class="w-7 h-7 rounded-lg bg-primary text-white flex items-center justify-center shrink-0">
-<span class="material-symbols-outlined text-[16px]">forklift</span>
-</span>
-<span class="truncate">Andén de carga</span>
-</div>
-<div class="flex items-center gap-2 p-2.5 rounded-xl bg-surface-container-low/60 border border-outline-variant/40 text-xs font-semibold text-on-surface">
-<span class="w-7 h-7 rounded-lg bg-primary text-white flex items-center justify-center shrink-0">
-<span class="material-symbols-outlined text-[16px]">rv_hookup</span>
-</span>
-<span class="truncate">Acceso Camiones</span>
-</div>
-<div class="flex items-center gap-2 p-2.5 rounded-xl bg-surface-container-low/60 border border-outline-variant/40 text-xs font-semibold text-on-surface">
-<span class="w-7 h-7 rounded-lg bg-primary text-white flex items-center justify-center shrink-0">
-<span class="material-symbols-outlined text-[16px]">bolt</span>
-</span>
-<span class="truncate">Trifásica 40A</span>
-</div>
-</div>
-</div>
-</div>
-</div>
-<!-- Desglose de Condiciones Comerciales y Contractuales -->
-<div class="bg-white rounded-2xl p-6 border border-outline-variant/60 shadow-sm">
-<h3 class="text-base font-bold text-primary mb-4 flex items-center gap-2">
-<span class="material-symbols-outlined text-primary text-[20px]">contract</span>
-          Resumen Contractual y Condiciones
-        </h3>
-<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 py-2 border-y border-outline-variant/40">
-<div>
-<span class="block text-[11px] font-semibold text-outline uppercase tracking-wider mb-1">Modalidad</span>
-<span class="block text-sm font-semibold text-on-surface">Arriendo Mensual</span>
-<span class="block text-xs text-on-surface-variant mt-0.5">Plazo mínimo 6 meses</span>
-</div>
-<div>
-<span class="block text-[11px] font-semibold text-outline uppercase tracking-wider mb-1">Disponibilidad</span>
-<span class="block text-sm font-semibold text-secondary flex items-center gap-1">
-<span class="material-symbols-outlined text-[16px]">check_circle</span> Inmediata
-            </span>
-<span class="block text-xs text-on-surface-variant mt-0.5">Entrega de llaves 24 hrs</span>
-</div>
-<div>
-<span class="block text-[11px] font-semibold text-outline uppercase tracking-wider mb-1">Gastos Comunes</span>
-<span class="block text-sm font-semibold font-mono text-on-surface">$80.000 CLP</span>
-<span class="block text-xs text-on-surface-variant mt-0.5">Aprox. mensual</span>
-</div>
-<div>
-<span class="block text-[11px] font-semibold text-outline uppercase tracking-wider mb-1">Garantía</span>
-<span class="block text-sm font-semibold font-mono text-on-surface">2 Meses</span>
-<span class="block text-xs text-on-surface-variant mt-0.5">Reembolsable</span>
-</div>
-</div>
-<div class="mt-4 flex items-start gap-2.5 p-3 rounded-xl bg-surface-container-low border border-outline-variant/40 text-xs text-on-surface-variant">
-<span class="material-symbols-outlined text-primary-container text-[18px] shrink-0 mt-0.5">info</span>
-<p class="">
-            Podrás editar precios, disponibilidad y condiciones en cualquier momento desde tu <strong class="text-primary">Panel de Propietario</strong> una vez publicado.
-          </p>
-</div>
-</div>
-</div>
-<!-- Columna Lateral: Aprobación y Publicación Definitiva (4 cols) -->
-<div class="lg:col-span-4">
-<div class="bg-white rounded-2xl p-6 border border-outline-variant/60 shadow-sm sticky top-24 flex flex-col gap-5">
-<div>
-<div class="flex items-center gap-2 text-primary font-bold text-lg mb-1">
-<span class="material-symbols-outlined text-[22px]">publish</span>
-            Publicar Inmueble
-          </div>
-<p class="text-xs text-on-surface-variant">
-            Revisa la declaración jurada antes de habilitar la propiedad en el catálogo general.
-          </p>
-</div>
-<hr class="border-outline-variant/50">
-<!-- Checklist de Validación -->
-<div class="space-y-2.5 text-xs text-on-surface-variant">
-<div class="flex items-center gap-2">
-<span class="material-symbols-outlined text-secondary text-[16px]">check_circle</span>
-<span class="">Documentos de propiedad válidos</span>
-</div>
-<div class="flex items-center gap-2">
-<span class="material-symbols-outlined text-secondary text-[16px]">check_circle</span>
-<span class="">Fotos de alta resolución cargadas (12)</span>
-</div>
-<div class="flex items-center gap-2">
-<span class="material-symbols-outlined text-secondary text-[16px]">check_circle</span>
-<span class="">Ubicación georreferenciada</span>
-</div>
-</div>
-<!-- Checkbox de Aceptación de Términos -->
-<div class="pt-2">
-<label class="group relative flex items-start gap-3 p-3.5 rounded-xl border border-outline-variant bg-surface cursor-pointer hover:border-primary transition-all">
-<input class="mt-0.5 rounded border-outline-variant text-primary-container focus:ring-primary-container h-4 w-4 shrink-0 cursor-pointer" id="terms-checkbox" type="checkbox">
-<span class="text-xs text-on-surface-variant leading-relaxed select-none group-hover:text-on-surface">
-              Confirmo que la información es verídica y acepto los <a class="text-primary-container font-semibold underline hover:text-primary" href="../terminos-y-condiciones.html">Términos y Condiciones</a> y la política de arriendos seguros de EspaciosChile.
-            </span>
-</label>
-</div>
-<!-- Botones de Acción Principal -->
-<div class="flex flex-col gap-3 pt-1">
-<button class="w-full bg-[#003366] hover:bg-[#002852] active:bg-[#001e40] text-white font-semibold text-sm py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 shadow-md opacity-50 cursor-not-allowed transition-all" disabled="" id="publish-btn">
-<span class="material-symbols-outlined text-[18px]">rocket_launch</span>
-<span class="">Publicar Anuncio Ahora</span>
-<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
-</button>
-<a class="w-full bg-white hover:bg-surface-container-low border border-outline-variant text-on-surface font-semibold text-xs py-3 px-4 rounded-xl flex items-center justify-center gap-1.5 transition-colors" href="../publicar/publicarespaciocaracteristicas.html">
-<span class="material-symbols-outlined text-[16px]">arrow_back</span>
-            Volver al Paso 3: Características
-          </a>
-</div>
-<!-- Garantía y Certificación EspaciosChile -->
-<div class="p-3.5 rounded-xl bg-surface-container-low/50 border border-outline-variant/50 text-xs text-on-surface-variant flex flex-col gap-1.5">
-<div class="flex items-center gap-1.5 text-primary-container font-semibold">
-<span class="material-symbols-filled text-secondary text-[16px]">verified_user</span>
-<span class="">Protegido por Garantía Propietarios</span>
-</div>
-<p class="text-[11px] leading-relaxed text-outline">
-            Tu anuncio se activará de forma inmediata. Contrato digital estándar respaldado con verificación de solvencia de arrendatarios vía Dicom y RUT.
-          </p>
-</div>
-</div>
-</div>
-</div>
-</main>
-<!-- Modal de Confirmación de Éxito al Publicar -->
-<div class="fixed inset-0 bg-primary/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300" id="success-modal">
-<div class="bg-white rounded-2xl p-8 max-w-md w-full shadow-2xl text-center transform scale-95 transition-transform duration-300 border border-outline-variant/40" id="modal-content">
-<div class="w-16 h-16 bg-secondary-container/80 rounded-2xl flex items-center justify-center mx-auto mb-4 text-on-secondary-container shadow-inner">
-<span class="material-symbols-filled text-[36px] text-secondary">check_circle</span>
-</div>
-<span class="inline-block px-3 py-1 bg-secondary-container/60 text-secondary text-xs font-bold rounded-full mb-2 uppercase tracking-wide">
-      ¡Publicación Exitosa!
-    </span>
-<h2 class="text-2xl font-bold text-primary tracking-tight mb-2">Tu espacio ya está en línea</h2>
-<p class="text-sm text-on-surface-variant mb-6 leading-relaxed">
-      La propiedad <strong>"Bodega Premium Pudahuel Centro"</strong> ha sido publicada exitosamente y ya puede recibir cotizaciones y visitas.
-    </p>
-<div class="flex flex-col gap-2.5">
-<a class="w-full bg-[#003366] hover:bg-primary text-white font-semibold text-sm py-3 px-4 rounded-xl transition-all shadow-sm flex items-center justify-center gap-2" href="../explorer/detalleespacio.html">
-<span class="material-symbols-outlined text-[18px]">visibility</span>
-        Ver mi anuncio público
-  </a>
-<a class="block w-full bg-surface-container-low hover:bg-surface-container text-primary font-semibold text-sm py-3 px-4 rounded-xl transition-colors border border-outline-variant/40" href="dashboardpropietario.html">
-        Ir al Panel de Propietario
-  </a>
-</div>
-</div>
-</div>
+<body>
+<header><strong>EspaciosChile</strong><nav><a href="dashboardpropietario.html">Mis espacios</a><a href="gestionreservas.html">Mis reservas</a><b>Calendario</b><a href="../cliente/mi-actividad.html">Mi actividad</a></nav></header>
+<main>
+<h1>Calendario y disponibilidad</h1>
+<p>Consulta reservas, retenciones y solicitudes. Gestiona períodos en que no podrás arrendar tu espacio.</p>
+<label>Selecciona tu espacio<select id="space" disabled></select></label>
+<p id="message" role="status" aria-live="polite"></p>
+<section>
+<div class="row"><button id="prev" type="button" aria-label="Mes anterior">←</button><h2 id="month"></h2><button id="next" type="button" aria-label="Mes siguiente">→</button><button id="today" type="button">Hoy</button><button id="refresh" type="button">Actualizar</button></div>
+<div class="legend"><span class="mark RESERVA">Reserva confirmada</span><span class="mark RETENCION">Retención vigente</span><span class="mark BLOQUEO">Bloqueo manual</span><span class="mark SOLICITUD">Solicitud pendiente</span></div>
+<div id="grid"></div>
+<p>Selecciona un día para ver sus movimientos. Un día sin eventos no garantiza disponibilidad; la solicitud se valida en el servidor. Horario de Chile continental: America/Santiago.</p>
+<h3 id="day-title"></h3><div id="events"></div>
+</section>
+<section><h2>Bloquear disponibilidad</h2><p>Registra un cierre por mantenimiento, uso personal u otro motivo. No se cancelarán reservas existentes. Los horarios habituales recurrentes no se modifican desde este panel.</p>
+<form id="block-form"><fieldset id="fields" disabled style="border:0;padding:0;margin:0"><div class="fields"><label>Inicio<input id="start" type="datetime-local" required></label><label>Término<input id="end" type="datetime-local" required></label></div><label style="margin:16px 0">Motivo (opcional)<input id="reason" maxlength="250" placeholder="Ej. mantenimiento"></label><button class="primary" type="submit">Guardar bloqueo</button></fieldset></form>
+<h3>Bloqueos futuros y vigentes</h3><div id="blocks"></div>
+</section>
+</main><footer><a href="dashboardpropietario.html">Volver a Mis espacios</a><a href="../terminos-y-condiciones.html">Términos y condiciones</a></footer>
+<script src="../api.js"></script>
 <script>
-  const termsCheckbox = document.getElementById('terms-checkbox');
-  const publishBtn = document.getElementById('publish-btn');
-  const modal = document.getElementById('success-modal');
-  const modalContent = document.getElementById('modal-content');
-
-  termsCheckbox.addEventListener('change', function() {
-    if (this.checked) {
-      publishBtn.disabled = false;
-      publishBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-      publishBtn.classList.add('hover:shadow-lg', 'hover:-translate-y-0.5');
-    } else {
-      publishBtn.disabled = true;
-      publishBtn.classList.add('opacity-50', 'cursor-not-allowed');
-      publishBtn.classList.remove('hover:shadow-lg', 'hover:-translate-y-0.5');
-    }
-  });
-
-  publishBtn.addEventListener('click', function() {
-    modal.classList.remove('opacity-0', 'pointer-events-none');
-    modalContent.classList.remove('scale-95');
-    modalContent.classList.add('scale-100');
-  });
-
-  function closeModal() {
-    modal.classList.add('opacity-0', 'pointer-events-none');
-    modalContent.classList.remove('scale-100');
-    modalContent.classList.add('scale-95');
-  }
-</script>
-
-
-<script src="../session-management.js"></script>
-</body></html>
+(() => {
+'use strict';
+const $=id=>document.getElementById(id), session=EspaciosAPI.getSession();
+const zone='America/Santiago', f=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const parts=d=>Object.fromEntries(f.formatToParts(d).map(x=>[x.type,x.value]));
+const key=d=>{const p=parts(d);return p.year+'-'+p.month+'-'+p.day};
+const local=d=>{const p=parts(d);return p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute};
+function chileInstant(value){const target=Date.parse(value+'Z');if(!Number.isFinite(target))throw Error('Fecha inválida');let t=target;for(let i=0;i<4;i++){const delta=target-Date.parse(local(new Date(t))+'Z');if(!delta)break;t+=delta}if(local(new Date(t))!==value)throw Error('La hora no existe por el cambio de horario de Chile');return new Date(t)}
+const fmt=d=>new Date(d).toLocaleString('es-CL',{timeZone:zone,dateStyle:'short',timeStyle:'short'});
+const labels={RESERVA:'Reserva confirmada',RETENCION:'Retención vigente',BLOQUEO:'Bloqueo manual',SOLICITUD:'Solicitud pendiente'};
+let selected=key(new Date()), month=new Date(selected+'T12:00:00Z'), events=[], revision=0;
+const dayKey=(y,m,d)=>new Date(Date.UTC(y,m,d,12)).toISOString().slice(0,10);
+function forDay(day){return events.filter(e=>{const a=key(new Date(e.inicio)),b=key(new Date(new Date(e.fin).getTime()-1));return a<=day&&b>=day})}
+function element(tag,text,cls){const el=document.createElement(tag);el.textContent=text;if(cls)el.className=cls;return el}
+function detail(e,allowRemove){const div=element('div','', 'event');div.append(element('strong',labels[e.tipo]||e.tipo),element('p',fmt(e.inicio)+' — '+fmt(e.fin)+(e.motivo?' · '+e.motivo:'')));if(allowRemove){const b=element('button','Quitar bloqueo');b.onclick=async()=>{if(!confirm('¿Quitar este bloqueo?'))return;b.disabled=true;try{await EspaciosAPI.request('/spaces/'+$('space').value+'/blocks/'+e.id,{method:'DELETE',authenticated:true});await load();$('message').textContent='Bloqueo eliminado.'}catch(err){$('message').textContent=err.message;b.disabled=false}};div.append(b)}return div}
+function render(){const y=month.getUTCFullYear(),m=month.getUTCMonth();$('month').textContent=new Date(Date.UTC(y,m,15)).toLocaleDateString('es-CL',{month:'long',year:'numeric',timeZone:'UTC'});const grid=$('grid');grid.replaceChildren();for(const w of ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'])grid.append(element('div',w,'weekday'));const offset=(new Date(Date.UTC(y,m,1)).getUTCDay()+6)%7;for(let i=0;i<offset;i++)grid.append(document.createElement('div'));for(let d=1;d<=new Date(Date.UTC(y,m+1,0)).getUTCDate();d++){const k=dayKey(y,m,d),b=element('button',String(d),'day');b.type='button';b.setAttribute('aria-pressed',k===selected);const counts={};for(const e of forDay(k))counts[e.tipo]=(counts[e.tipo]||0)+1;for(const [type,count] of Object.entries(counts))b.append(element('span',labels[type]+' · '+count,'mark '+type));b.onclick=()=>{selected=k;render();if(k>=key(new Date())){$('start').value=k+'T09:00';$('end').value=k+'T10:00'}};grid.append(b)}
+$('day-title').textContent='Movimientos del '+selected;$('events').replaceChildren(...forDay(selected).map(e=>detail(e,false)));if(!$('events').children.length)$('events').textContent='Sin movimientos registrados.';$('blocks').replaceChildren(...events.filter(e=>e.tipo==='BLOQUEO'&&new Date(e.fin)>new Date()).map(e=>detail(e,true)));if(!$('blocks').children.length)$('blocks').textContent='No hay bloqueos vigentes o futuros.'}
+async function load(){const id=$('space').value,n=++revision;$('fields').disabled=true;events=[];render();if(!id)return;try{const data=await EspaciosAPI.request('/spaces/'+id+'/availability',{authenticated:true});if(n!==revision)return;events=data.events||[];$('message').textContent='';$('fields').disabled=false;render()}catch(e){if(n===revision)$('message').textContent=e.message}}
+$('space').onchange=load;$('refresh').onclick=load;$('prev').onclick=()=>{month.setUTCMonth(month.getUTCMonth()-1,1);render()};$('next').onclick=()=>{month.setUTCMonth(month.getUTCMonth()+1,1);render()};$('today').onclick=()=>{selected=key(new Date());month=new Date(selected+'T12:00Z');render()};
+$('block-form').onsubmit=async e=>{e.preventDefault();$('fields').disabled=true;try{const start=chileInstant($('start').value),end=chileInstant($('end').value);await EspaciosAPI.request('/spaces/'+$('space').value+'/blocks',{authenticated:true,method:'POST',body:{startDate:start.toISOString(),endDate:end.toISOString(),reason:$('reason').value}});$('reason').value='';selected=key(start);month=new Date(selected+'T12:00Z');await load();$('message').textContent='Bloqueo guardado.'}catch(err){$('message').textContent=err.message;$('fields').disabled=false}};
+render();if(!session?.roles?.includes('propietario')){$('message').textContent='Inicia sesión como propietario para consultar tu calendario.';return}EspaciosAPI.request('/spaces/mine',{authenticated:true}).then(rows=>{for(const p of rows){const o=element('option',p.titulo+' · '+p.estado);o.value=p.id;$('space').append(o)}$('space').disabled=!rows.length;if(rows.length)load();else $('message').textContent='Todavía no tienes espacios publicados.'}).catch(e=>$('message').textContent=e.message);
+})();
+</script></body></html>

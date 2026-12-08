@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Body, Param, Query, UseGuards, ParseUUIDPipe } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, ParseUUIDPipe } from '@nestjs/common';
 import { SpacesService } from './spaces.service';
 import { SearchSpacesDto } from './dto/search-spaces.dto';
 import { CreateSpaceDto } from './dto/create-space.dto';
@@ -49,6 +49,24 @@ export class SpacesController {
     @CurrentUser() user: User,
   ) {
     return this.spacesService.moderate(id, body, user);
+  }
+
+  @Get(':id/availability')
+  @UseGuards(JwtAuthGuard)
+  availability(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: User) {
+    return this.spacesService.availability(id, user);
+  }
+
+  @Post(':id/blocks')
+  @UseGuards(JwtAuthGuard)
+  block(@Param('id', ParseUUIDPipe) id: string, @Body() body: { startDate: string; endDate: string; reason?: string }, @CurrentUser() user: User) {
+    return this.spacesService.createBlock(id, body, user);
+  }
+
+  @Delete(':id/blocks/:blockId')
+  @UseGuards(JwtAuthGuard)
+  unblock(@Param('id', ParseUUIDPipe) id: string, @Param('blockId', ParseUUIDPipe) blockId: string, @CurrentUser() user: User) {
+    return this.spacesService.removeBlock(id, blockId, user);
   }
 
   @Get(':id')

@@ -41,7 +41,7 @@ if(String(session.rol||'').toUpperCase()==='ADMIN'){location.replace('../admin/m
 if(String(session.rol||'').toUpperCase()!=='PROPIETARIO'){location.replace('../cliente/mi-actividad.html');return;}
 const email=norm(session.email);
 if(!email){location.replace('../auth/login.html');return;}
-const routes={'publicar-espacio':'../publicar/publicarespacio.html','buscar':'../explorer/buscadorespacios.html','mis-reservas':'gestionreservas.html','mis-espacios':'dashboardpropietario.html','calendario':'ajustededisponibilidadxdia.html','cerrar-sesion':'../auth/login.html'};
+const routes={'publicar-espacio':'../publicar/publicarespacio.html','buscar':'../explorer/buscadorespacios.html','mis-reservas':'gestionreservas.html','mis-espacios':'dashboardpropietario.html','calendario':'gestioncalendario.html','cerrar-sesion':'../auth/login.html'};
 for(const [path,url] of Object.entries(routes))document.querySelectorAll(`[data-path="${path}"]`).forEach(a=>a.href=url);
 const brand=document.querySelector('header span.font-headline-md');if(brand){const link=document.createElement('a');link.href='../inicio.html';link.className=brand.className;link.textContent=brand.textContent;brand.replaceWith(link);}
 const pubButton=Array.from(document.querySelectorAll('header button')).find(b=>b.textContent.trim()==='Publicar');if(pubButton)pubButton.onclick=()=>location.href='../publicar/publicarespacio.html';
