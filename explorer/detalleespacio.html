@@ -258,8 +258,12 @@
     endField.value = '';
     const now = new Date();
     const localDateTime = `${todayStr}T${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
-    dateField.min = hourly ? localDateTime : todayStr;
-    endField.min = hourly ? localDateTime : todayStr;
+    if(hourly){
+      const next=new Date(now);next.setMinutes(0,0,0);if(next<=now)next.setHours(next.getHours()+1);
+      const local= new Date(next.getTime()-next.getTimezoneOffset()*60000).toISOString().slice(0,16);
+      dateField.min=local;endField.min=local;
+    }else {dateField.min=todayStr;endField.min=todayStr;}
+    dateField.step=hourly?'3600':'1';endField.step=hourly?'3600':'1';
     const label = document.querySelector('label[for="rental-start"]');
     label.textContent = hourly ? 'Inicio (fecha y hora)' : 'Fecha de inicio de arriendo';
     $('rental-end-label').textContent = hourly ? 'Término (fecha y hora)' : 'Fecha de término de arriendo';
@@ -340,10 +344,11 @@
     shown.forEach(label => { const item = document.createElement('div'); item.className = 'flex items-center gap-sm'; const icon = document.createElement('span'); icon.className='material-symbols-outlined text-primary'; icon.textContent='check_circle'; item.append(icon,document.createTextNode(safeText(typeof label === 'string' ? label : label.name || 'Característica'))); $('space-amenities').appendChild(item); });
     $('rental-mode-wrap').classList.toggle('hidden', String(space.pricingMode).toUpperCase() !== 'FLEXIBLE');
     configureDates();
-    $('detail-notice').textContent = 'Publicación aprobada. La integración de solicitudes de arriendo está pendiente.';
-    submit.textContent = 'Solicitar Arriendo (próximamente)';
-    submit.disabled = true;
-    submit.classList.add('opacity-50','cursor-not-allowed');
+    $('detail-notice').textContent = 'Solicita un período de arriendo. El propietario podrá aprobarlo o rechazarlo; no se cobra al enviar.';
+    submit.textContent = sesion ? 'Enviar solicitud de arriendo' : 'Iniciar sesión para solicitar';
+    submit.disabled = rol==='ADMIN';
+    submit.classList.toggle('opacity-50',submit.disabled);
+    submit.classList.toggle('cursor-not-allowed',submit.disabled);
   }
   function errorState(message) {
     $('space-title').textContent = message;
@@ -363,6 +368,28 @@
       $('detail-notice').textContent=error.message;
     }
   }
+  submit.addEventListener('click',async()=>{
+    if(!currentSpace||submit.disabled)return;
+    if(!sesion){location.href='../auth/login.html?next=buscar';return;}
+    const from=dateField.value,to=endField.value,purpose=$('rental-purpose').value.trim();
+    if(!from||!to||purpose.length<5){feedbackText('Completa ambas fechas y el propósito del arriendo.');return;}
+    const hourly=getMode()==='HORA';
+    const start=new Date(hourly?from:from+'T00:00:00');
+    const end=new Date(hourly?to:to+'T00:00:00');
+    if(!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||start<=new Date()||end<=start){
+      feedbackText('Selecciona fechas futuras y un término posterior al inicio.');return;
+    }
+    if(hourly&&((end-start)%3600000!==0)){feedbackText('Selecciona un intervalo de horas completas.');return;}
+    submit.disabled=true;
+    try{
+      const request=await EspaciosAPI.request('/bookings',{method:'POST',authenticated:true,body:{
+        publicacionId:currentSpace.id,startDate:start.toISOString(),endDate:end.toISOString(),purpose
+      }});
+      feedbackText('Solicitud enviada. Código: '+request.id,false);
+      const link=document.createElement('a');link.href='../cliente/mi-actividad.html';link.textContent='Ver Mi Actividad';link.className='block underline mt-2 font-semibold';feedback.append(link);
+      submit.textContent='Solicitud enviada';
+    }catch(error){feedbackText(error.message);submit.disabled=false;}
+  });
   load();
 </script>
 

@@ -5,6 +5,7 @@ import {
   Patch,
   Body,
   Param,
+  ParseUUIDPipe,
   UseGuards,
 } from '@nestjs/common';
 import { BookingsService } from './bookings.service';
@@ -42,7 +43,7 @@ export class BookingsController {
   // 4. Aprobar o rechazar reserva (Propietario)
   @Patch(':id/status')
   async updateStatus(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() updateDto: UpdateBookingStatusDto,
     @CurrentUser() user: User,
   ) {

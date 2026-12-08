@@ -115,15 +115,16 @@
             <div id="panel-confirmadas" class="hidden space-y-4"></div>
             <div id="panel-historial" class="hidden space-y-4"></div>
         </div>
-        <p class="mt-6 text-xs text-on-surface-variant">Prototipo frontend: estas solicitudes están guardadas solamente en este navegador. Los pagos y las reservas confirmadas requieren integración posterior.</p>
+        <p class="mt-6 text-xs text-on-surface-variant">Solicitudes consultadas desde el servidor. Los pagos simulados se integrarán en el siguiente paso.</p>
     </main>
 
+    <script src="../api.js"></script>
     <script>
     (() => {
       'use strict';
-      const KEY = 'espaciosChileSolicitudesArriendo';
+      let records=[];let loadError='';
       const session = (() => { try { return JSON.parse(localStorage.getItem('espacioschile_user') || 'null'); } catch { return null; } })();
-      if (!session?.isLoggedIn || !['CLIENTE','PROPIETARIO'].includes(String(session.rol || '').toUpperCase())) return;
+      if (!session?.isLoggedIn || !session.accessToken || !['CLIENTE','PROPIETARIO'].includes(String(session.rol || '').toUpperCase())) return;
       const userEmail = String(session.email || '').trim().toLowerCase();
       const states = {
         PENDIENTE_APROBACION: ['pendientes','Pendiente de respuesta','bg-blue-100 text-blue-900'],
@@ -132,23 +133,14 @@
         APROBADA_POR_PROPIETARIO: ['por-pagar','Aprobada · Pago pendiente','bg-blue-100 text-blue-900'],
         CONFIRMADA_PAGADA: ['confirmadas','Confirmada y pagada','bg-green-100 text-green-900'],
         RECHAZADA: ['historial','Rechazada','bg-red-100 text-red-900'],
+        EXPIRADA: ['historial','Expirada','bg-slate-100 text-slate-700'],
+        EN_VERIFICACION_KYC: ['pendientes','Verificación en curso','bg-amber-100 text-amber-900'],
         CANCELADA: ['historial','Cancelada','bg-slate-100 text-slate-700'],
         FINALIZADA: ['historial','Finalizada','bg-slate-100 text-slate-700']
       };
       const tabIds = ['pendientes','por-pagar','confirmadas','historial'];
-      function list() {
-        try {
-          const data = JSON.parse(localStorage.getItem(KEY) || '[]');
-          return Array.isArray(data) ? data.filter(x => x && String(x.emailCliente || '').trim().toLowerCase() === userEmail) : [];
-        } catch { return []; }
-      }
-      function dateFmt(s) {
-        if (!s) return 'Sin fecha';
-        const [date,time] = String(s).split('T');
-        const parts = date.split('-');
-        if (parts.length !== 3) return String(s);
-        return `${parts[2]}/${parts[1]}/${parts[0]}${time ? ' '+time.slice(0,5) : ''}`;
-      }
+      function list(){return [...records];}
+      function dateFmt(s){return s?new Date(s).toLocaleString('es-CL',{timeZone:'America/Santiago'}):'Sin fecha';}
       function money(num) { return '$' + new Intl.NumberFormat('es-CL').format(Number(num || 0)); }
       function make(tag, classes='', content) {
         const el = document.createElement(tag);
@@ -165,8 +157,8 @@
         left.append(make('p','text-sm text-on-surface-variant','Período solicitado: '+dateFmt(r.fechaInicio)+' — '+dateFmt(r.fechaTermino)));
         left.append(make('p','text-xs text-on-surface-variant break-all','Solicitud: '+String(r.id || 'Sin código')));
         const right = make('div','flex flex-col items-start md:items-end gap-2');
-        const unit = ({HORA:'hora',DIA:'día',MES:'mes',FLEXIBLE:'modalidad flexible'})[String(r.modalidad||'').toUpperCase()] || 'período';
-        right.append(make('p','text-lg font-bold text-primary whitespace-nowrap',money(r.precioBase)+' / '+unit));
+        const unit = ({HORA:'hora',DIA:'día',MES:'mes',SEMANA:'semana'})[String(r.modalidad||'').toUpperCase()] || 'período';
+        right.append(make('p','text-lg font-bold text-primary whitespace-nowrap',money(r.importeTotal)+' total · '+r.cantidadUnidades+' '+unit));
         const button = make('button','text-sm font-semibold text-on-surface border border-outline-variant rounded-lg px-4 py-2 hover:bg-surface-container-low','Ver detalles');
         button.type = 'button'; button.addEventListener('click',()=>showDetail(r)); right.append(button);
         if (tab === 'por-pagar') right.append(make('p','text-xs text-on-surface-variant max-w-64','Pago todavía no disponible en el prototipo; no se ha realizado ningún cobro.'));
@@ -181,12 +173,13 @@
           ['Código',r.id],['Estado',states[String(r.estado||'').toUpperCase()]?.[1]||r.estado],
           ['Inicio',dateFmt(r.fechaInicio)],['Término',dateFmt(r.fechaTermino)],
           ['Modalidad',r.modalidad],['Propósito',r.proposito],
-          ['Precio base referencial',money(r.precioBase)],['Propietario',r.emailPropietario]
+          ['Precio por unidad',money(r.precioBase)],['Total',money(r.importeTotal)],['Unidades',r.cantidadUnidades]
         ];
+        if (r.venceEn && r.estado==='APROBADA_POR_PROPIETARIO') fields.push(['Retención vigente hasta',dateFmt(r.venceEn)]);
         if (r.motivoRechazo || r.motivo) fields.push(['Motivo del rechazo',r.motivoRechazo || r.motivo]);
         if (r.motivoVerificacion) fields.push(['Solicitud de verificación',r.motivoVerificacion]);
         fields.forEach(([label,value])=>{const p=make('p','text-sm break-words'); const strong=make('strong','text-primary',label+': '); p.append(strong,document.createTextNode(String(value ?? 'No informado'))); card.append(p);});
-        card.append(make('p','text-xs text-on-surface-variant','Registro demostrativo local. No representa un pago ni una reserva confirmada.'));
+        card.append(make('p','text-xs text-on-surface-variant','Registro de la plataforma. La confirmación requiere un pago aprobado.'));
         const close=make('button','w-full bg-primary text-white rounded-lg px-4 py-3 font-semibold','Cerrar'); close.type='button';
         function dismiss(){ backdrop.remove(); }
         close.addEventListener('click',dismiss); backdrop.addEventListener('click',e=>{if(e.target===backdrop)dismiss();});
@@ -200,7 +193,8 @@
         for (const tab of tabIds) {
           const panel=document.getElementById('panel-'+tab);
           panel.replaceChildren();
-          if (grouped[tab].length) panel.append(...grouped[tab]);
+          if (loadError) panel.append(make('p','text-red-700',loadError));
+          else if (grouped[tab].length) panel.append(...grouped[tab]);
           else panel.append(make('p','rounded-xl border border-outline-variant bg-white p-6 text-on-surface-variant',tab==='por-pagar'?'No tienes solicitudes aprobadas pendientes de pago.':tab==='confirmadas'?'Todavía no tienes reservas confirmadas.':tab==='historial'?'Aún no hay solicitudes en tu historial.':'No tienes solicitudes pendientes.'));
         }
       }
@@ -212,9 +206,13 @@
           btn.classList.toggle('tab-inactive',btn!==button);
         });
       };
-      window.addEventListener('storage',event=>{if(event.key===KEY)render();});
-      window.addEventListener('pageshow',render);
-      render();
+      async function refresh(){
+        try{records=await EspaciosAPI.request('/bookings/my-bookings',{authenticated:true});loadError='';}
+        catch(e){records=[];loadError=e.message;}
+        render();
+      }
+      window.addEventListener('pageshow',refresh);
+      refresh();
     })();
     </script>
 </body>
