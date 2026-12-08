@@ -2,7 +2,7 @@ import { Controller, Get, Post, Body, UseGuards, All, Req, Res } from '@nestjs/c
 import { Request, Response } from 'express';
 import { TransactionsService } from './transactions.service';
 import { InitiateTransactionDto } from './dto/transaction.dto';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { JwtAuthGuard, AllowSuspended } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { User } from '../users/entities/user.entity';
 
@@ -10,6 +10,7 @@ import { User } from '../users/entities/user.entity';
 export class TransactionsController {
   constructor(private readonly transactionsService:TransactionsService) {}
   @Get('owner')
+  @AllowSuspended()
   @UseGuards(JwtAuthGuard)
   listOwner(@CurrentUser() user:User){
     return this.transactionsService.listOwnerPayments(user);

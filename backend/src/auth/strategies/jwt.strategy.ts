@@ -16,7 +16,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
   async validate(payload: { sub: string; email: string; roles?: string[] }) {
     const user = await this.usersService.findById(payload.sub);
-    if (!user || user.estadoCuenta !== AccountStatus.ACTIVA) {
+    if (!user || ![AccountStatus.ACTIVA, AccountStatus.SUSPENDIDA].includes(user.estadoCuenta)) {
       throw new UnauthorizedException('Token no válido o usuario inactivo');
     }
     return user;

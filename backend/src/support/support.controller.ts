@@ -1,6 +1,6 @@
 import { BadRequestException, Body, Controller, ForbiddenException, Get, NotFoundException, Param, ParseUUIDPipe, Patch, Post, UseGuards } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { JwtAuthGuard, AllowSuspended } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Usuario } from '../users/entities/user.entity';
 import { RoleName } from '../users/entities/role.entity';
@@ -17,6 +17,7 @@ export class SupportController {
   }
 
   @Post()
+  @AllowSuspended()
   async create(@Body() body: { asunto?: string; mensaje?: string }, @CurrentUser() user: Usuario) {
     if (typeof body?.asunto !== 'string' || typeof body?.mensaje !== 'string') {
       throw new BadRequestException('Completa el asunto y el mensaje');
@@ -33,6 +34,7 @@ export class SupportController {
   }
 
   @Get('mine')
+  @AllowSuspended()
   mine(@CurrentUser() user: Usuario) {
     return this.dataSource.query(
       'SELECT id_incidencia AS id,numero,asunto,mensaje,estado,creada_en,actualizada_en FROM incidencias_soporte WHERE usuario_id=$1 ORDER BY numero DESC',

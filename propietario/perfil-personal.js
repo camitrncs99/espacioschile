@@ -34,6 +34,8 @@
     $('owner-status').textContent=owner?'Tienes habilitadas las funciones de propietario y cliente.':verified?'Puedes habilitar las funciones de propietario desde aquí.':'Para habilitar las funciones de propietario debes verificar primero tu identidad.';
     $('identity-link').textContent=owner?'Consultar verificación':verified?'Habilitar funciones de propietario':'Iniciar o consultar verificación';
     window.EspaciosAvatar?.update(p.id, p.foto, session.accessToken);
+    const suspended=p.estado_cuenta==='SUSPENDIDA';
+    for(const id of ['phone','description','photo','remove-photo','save'])$(id).disabled=suspended;
     $('profile-content').hidden=false; loaded=true;
   }
   $('photo').onchange = async () => {
@@ -66,6 +68,6 @@
     } catch(e){msg(e.message);}
     finally{controls.forEach(el=>el.disabled=false);}
   };
-  try{render(await EspaciosAPI.request('/profile/me',{authenticated:true}));$('message').textContent='';}
+  try{const p=await EspaciosAPI.request('/profile/me',{authenticated:true});render(p);if(p.estado_cuenta==='SUSPENDIDA')msg('Cuenta suspendida: consulta tus compromisos existentes o contacta a soporte.');else $('message').textContent='';}
   catch(e){msg(e.message);}
 })();

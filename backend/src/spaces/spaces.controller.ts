@@ -2,7 +2,7 @@ import { Controller, Get, Post, Put, Patch, Delete, Body, Param, Query, UseGuard
 import { SpacesService } from './spaces.service';
 import { SearchSpacesDto } from './dto/search-spaces.dto';
 import { CreateSpaceDto } from './dto/create-space.dto';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { JwtAuthGuard, AllowSuspended } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { User } from '../users/entities/user.entity';
 
@@ -30,6 +30,7 @@ export class SpacesController {
   }
 
   @Get('mine')
+  @AllowSuspended()
   @UseGuards(JwtAuthGuard)
   async mine(@CurrentUser() user: User) {
     return this.spacesService.listMine(user);
@@ -52,6 +53,7 @@ export class SpacesController {
   }
 
   @Get(':id/availability')
+  @AllowSuspended()
   @UseGuards(JwtAuthGuard)
   availability(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: User) {
     return this.spacesService.availability(id, user);

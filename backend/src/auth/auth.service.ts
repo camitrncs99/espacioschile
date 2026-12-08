@@ -57,7 +57,8 @@ export class AuthService {
 
   async login(loginDto: LoginDto) {
     const user = await this.usersService.findByEmail(loginDto.email.trim().toLowerCase());
-    if (!user || user.estadoCuenta !== AccountStatus.ACTIVA) {
+    if (!user || (user.estadoCuenta !== AccountStatus.ACTIVA && user.estadoCuenta !== AccountStatus.SUSPENDIDA) ||
+        (user.estadoCuenta === AccountStatus.SUSPENDIDA && user.usuarioRoles?.some(r => r.rol?.nombre === RoleName.ADMINISTRADOR))) {
       throw new UnauthorizedException('Credenciales inválidas');
     }
 
@@ -83,6 +84,7 @@ export class AuthService {
       roles,
       kycStatus: user.estadoVerificacion,
       fotoPerfil: user.perfil?.fotoPerfilUrl ?? null,
+      estadoCuenta: user.estadoCuenta,
     };
   }
 

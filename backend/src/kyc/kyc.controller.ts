@@ -4,7 +4,7 @@ import { createHash, randomUUID } from 'crypto';
 import { homedir } from 'os';
 import { mkdir, readFile, rm, writeFile } from 'fs/promises';
 import { resolve } from 'path';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { JwtAuthGuard, AllowSuspended } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Usuario } from '../users/entities/user.entity';
 import { RoleName } from '../users/entities/role.entity';
@@ -61,6 +61,7 @@ export class KycController {
   }
 
   @Get('me')
+  @AllowSuspended()
   async me(@CurrentUser() user: Usuario) {
     this.client(user);
     const [last] = await this.db.query(

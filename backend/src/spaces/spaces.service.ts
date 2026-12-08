@@ -1,4 +1,5 @@
 import { getWeeklyRules, isHabituallyAvailable, normalizeWeeklyRules } from './habitual-availability';
+import { refreshSpaceLifecycle } from '../bookings/booking-lifecycle';
 import { expireBookingKyc } from '../kyc/booking-kyc';
 import { Injectable, NotFoundException, ForbiddenException, BadRequestException, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -42,6 +43,8 @@ export class SpacesService {
       throw new BadRequestException('Las fotografías deben ser JPEG válidos y comprimidos');
     }
     const id = await this.spacesRepository.manager.transaction(async (manager) => {
+      const [account]=await manager.query("SELECT estado_cuenta,estado_verificacion FROM usuarios WHERE id_usuario=$1 FOR UPDATE",[owner.id]);
+      if(account?.estado_cuenta!=='ACTIVA'||account?.estado_verificacion!=='VERIFICADO')throw new ForbiddenException('Cuenta no habilitada para publicar');
       const spaces = manager.getRepository(Espacio);
       const publications = manager.getRepository(Publicacion);
       const photos = manager.getRepository(Fotografia);
@@ -99,7 +102,8 @@ export class SpacesService {
       .leftJoinAndSelect('espacioAmenidad.amenidad', 'amenidad')
       .where('publicacion.estado = :estado', {
         estado: PublicationStatus.APROBADA,
-      });
+      })
+      .andWhere("EXISTS (SELECT 1 FROM usuarios u WHERE u.id_usuario=espacio.propietario_id AND u.estado_cuenta='ACTIVA' AND u.estado_verificacion='VERIFICADO')");
 
     if (filters.commune) {
       query.andWhere('LOWER(espacio.comuna) = LOWER(:commune)', {
@@ -159,7 +163,8 @@ export class SpacesService {
 
   async findPublic(id: string) {
     const publication = await this.findOne(id);
-    if (publication.estado !== PublicationStatus.APROBADA) {
+    const [owner]=await this.spacesRepository.manager.query('SELECT estado_cuenta,estado_verificacion FROM usuarios WHERE id_usuario=$1',[publication.espacio.propietarioId]);
+    if (publication.estado !== PublicationStatus.APROBADA || owner?.estado_cuenta !== 'ACTIVA' || owner?.estado_verificacion !== 'VERIFICADO') {
       throw new NotFoundException('Publicación no disponible');
     }
     return { ...this.publicView(publication), habitual: await getWeeklyRules(this.spacesRepository.manager, publication.espacioId) };
@@ -215,6 +220,10 @@ export class SpacesService {
     const manager = this.spacesRepository.manager;
     const space = await this.ownedSpace(manager, id, user);
     await expireBookingKyc(manager, { ownerId: user.id });
+    await manager.transaction(async tx=>{
+      await tx.query('SELECT id_espacio FROM espacios WHERE id_espacio=$1 FOR UPDATE',[space]);
+      await refreshSpaceLifecycle(tx,space);
+    });
     const events = await manager.query(
       `SELECT id_bloqueo AS id,inicio,fin,motivo,'BLOQUEO' AS tipo FROM bloqueos_excepcionales WHERE espacio_id=$1
        UNION ALL SELECT id_reserva,inicio,fin,NULL,'RESERVA' FROM reservas WHERE espacio_id=$1 AND estado IN ('CONFIRMADA','FINALIZADA')

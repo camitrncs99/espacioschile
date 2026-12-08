@@ -2,7 +2,7 @@ import { Controller, Post, Get, Body, HttpCode, HttpStatus, UseGuards } from '@n
 import { AuthService } from './auth.service';
 import { RegisterDto, LoginDto } from './dto/auth.dto';
 
-import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { JwtAuthGuard, AllowSuspended } from './guards/jwt-auth.guard';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { Usuario } from '../users/entities/user.entity';
 
@@ -11,6 +11,7 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Get('me')
+  @AllowSuspended()
   @UseGuards(JwtAuthGuard)
   me(@CurrentUser() user: Usuario) {
     return this.authService.publicUser(user);

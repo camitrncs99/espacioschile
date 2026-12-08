@@ -67,6 +67,8 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
     this.requireRole(client, RoleName.CLIENTE);
     await expireBookingKyc(this.requestsRepository.manager, { clientId: client.id });
     return this.requestsRepository.manager.transaction(async manager=>{
+    const [clientAccount]=await manager.query("SELECT estado_cuenta FROM usuarios WHERE id_usuario=$1 FOR UPDATE",[client.id]);
+    if(clientAccount?.estado_cuenta!=='ACTIVA')throw new ForbiddenException('Cuenta suspendida');
     const requests=manager.getRepository(SolicitudArriendo), publications=manager.getRepository(Publicacion);
     const initial=await publications.findOneBy({id:createDto.publicacionId});
     if(!initial)throw new NotFoundException('La publicación solicitada no existe');
@@ -269,11 +271,12 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
         [id, owner.id],
       );
       if (!first) throw new NotFoundException('Solicitud no encontrada');
-      const [account] = await manager.query('SELECT estado_verificacion FROM usuarios WHERE id_usuario=$1 FOR UPDATE', [first.cliente_id]);
+      const [account] = await manager.query('SELECT estado_verificacion,estado_cuenta FROM usuarios WHERE id_usuario=$1 FOR UPDATE', [first.cliente_id]);
       const [request] = await manager.query('SELECT estado,requiere_verificacion,inicio FROM solicitudes_arriendo WHERE id_solicitud=$1 FOR UPDATE', [id]);
       if (!request || request.estado !== 'PENDIENTE_APROBACION' || request.requiere_verificacion || new Date(request.inicio) <= new Date()) {
         throw new BadRequestException('Esta solicitud no admite una nueva verificación');
       }
+      if (account?.estado_cuenta !== 'ACTIVA') throw new ForbiddenException('La cuenta del cliente está suspendida');
       if (account.estado_verificacion === 'VERIFICADO') throw new BadRequestException('El cliente ya tiene su identidad verificada');
       const [pending] = await manager.query("SELECT id_verificacion FROM verificaciones_identidad WHERE usuario_id=$1 AND estado='EN_VERIFICACION'", [first.cliente_id]);
       await manager.query(
@@ -306,7 +309,7 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
       const space = request.publicacion.espacio;
       if (space.propietarioId !== owner.id) throw new ForbiddenException('No tienes permiso para gestionar esta solicitud');
       // El cliente se bloquea primero, igual que en el flujo KYC.
-      const [account] = await manager.query('SELECT estado_verificacion FROM usuarios WHERE id_usuario=$1 FOR UPDATE',[request.clienteId]);
+      const [account] = await manager.query('SELECT estado_verificacion,estado_cuenta FROM usuarios WHERE id_usuario=$1 FOR UPDATE',[request.clienteId]);
       // Serializa las decisiones sobre un mismo espacio.
       await manager.query('SELECT id_espacio FROM espacios WHERE id_espacio=$1 FOR UPDATE',[space.id]);
       await refreshSpaceLifecycle(manager,space.id);
@@ -317,6 +320,9 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
         new Date(request.kycVenceEn) > new Date();
       if (!request || (request.estado !== BookingRequestStatus.PENDIENTE_APROBACION && !correctionRejection)) {
         throw new BadRequestException('La solicitud no admite esta decisión; revisa su estado de verificación');
+      }
+      if (updateDto.status === BookingRequestStatus.APROBADA && account?.estado_cuenta !== 'ACTIVA') {
+        throw new ForbiddenException('La cuenta del cliente está suspendida');
       }
       if (updateDto.status === BookingRequestStatus.APROBADA && request.requiereVerificacion &&
           (request.kycEtapa !== KycRequestStage.APROBADA || account?.estado_verificacion !== 'VERIFICADO')) {

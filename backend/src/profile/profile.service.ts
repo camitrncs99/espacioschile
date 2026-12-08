@@ -60,10 +60,10 @@ export class ProfileService {
   private async read(manager: EntityManager, user: Usuario) {
     const roles = this.roles(user);
     const [row] = await manager.query(`SELECT u.id_usuario AS id,u.nombres,u.apellidos,u.email,u.rut,
-      u.telefono,u.genero,u.nacionalidad,u.fecha_nacimiento,u.estado_verificacion,
+      u.telefono,u.genero,u.nacionalidad,u.fecha_nacimiento,u.estado_verificacion,u.estado_cuenta,
       p.descripcion,p.foto_perfil_url AS foto
       FROM usuarios u LEFT JOIN perfiles p ON p.usuario_id=u.id_usuario
-      WHERE u.id_usuario=$1 AND u.estado_cuenta='ACTIVA'`, [user.id]);
+      WHERE u.id_usuario=$1`, [user.id]);
     if (!row) throw new NotFoundException('Perfil no disponible');
     return { ...row, roles };
   }
