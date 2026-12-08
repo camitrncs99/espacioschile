@@ -161,6 +161,7 @@ export class BookingsService {
     if (request.reserva?.estado === ReservationStatus.CONFIRMADA) estado = 'CONFIRMADA_PAGADA';
     else if (request.reserva?.estado === ReservationStatus.FINALIZADA) estado = 'FINALIZADA';
     else if (request.reserva?.estado === ReservationStatus.CANCELADA) estado = 'CANCELADA';
+    else if (request.pagos?.some(p=>p.estado==='REVISION_ADMIN')) estado = 'REVISION_ADMIN';
     else if (request.estado === BookingRequestStatus.APROBADA) {
       estado = request.retencion?.estado === HoldStatus.VIGENTE && new Date(request.retencion.venceEn) > new Date()
         ? 'APROBADA_POR_PROPIETARIO' : 'EXPIRADA';
@@ -173,6 +174,13 @@ export class BookingsService {
       fechaInicio:request.inicio, fechaTermino:request.fin, fechaSolicitud:request.fechaSolicitud,
       estado, proposito:request.proposito, motivoRechazo:request.motivoRechazo,
       venceEn:request.retencion?.venceEn, reservaId:request.reserva?.id,
+      comprobante:request.reserva?.comprobante ? {
+        folio:request.reserva.comprobante.folio, leyenda:request.reserva.comprobante.leyendaPrueba,
+        fecha:request.reserva.comprobante.fechaEmision,
+      } : null,
+      direccionAcordada:request.reserva?.direccionAcordada,
+      comision:request.reserva ? Number(request.reserva.comision) : null,
+      importeNeto:request.reserva ? Number(request.reserva.importeNeto) : null,
     };
   }
 
@@ -180,7 +188,7 @@ export class BookingsService {
     this.requireRole(client, RoleName.CLIENTE);
     const requests = await this.requestsRepository.find({
       where:{clienteId:client.id},
-      relations:['publicacion','retencion','reserva'],
+      relations:['publicacion','retencion','reserva','reserva.comprobante','pagos'],
       order:{fechaSolicitud:'DESC'},
     });
     return requests.map(r=>this.panel(r));
@@ -194,6 +202,8 @@ export class BookingsService {
       .leftJoinAndSelect('solicitud.cliente','cliente')
       .leftJoinAndSelect('solicitud.retencion','retencion')
       .leftJoinAndSelect('solicitud.reserva','reserva')
+      .leftJoinAndSelect('reserva.comprobante','comprobante')
+      .leftJoinAndSelect('solicitud.pagos','pagos')
       .where('espacio.propietario_id = :ownerId',{ownerId:owner.id})
       .orderBy('solicitud.fecha_solicitud','DESC')
       .getMany();

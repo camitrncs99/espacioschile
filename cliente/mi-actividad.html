@@ -115,7 +115,7 @@
             <div id="panel-confirmadas" class="hidden space-y-4"></div>
             <div id="panel-historial" class="hidden space-y-4"></div>
         </div>
-        <p class="mt-6 text-xs text-on-surface-variant">Solicitudes consultadas desde el servidor. Los pagos simulados se integrarán en el siguiente paso.</p>
+        <p class="mt-6 text-xs text-on-surface-variant">Solicitudes y reservas consultadas desde el servidor. Pagos mediante Webpay Plus en ambiente de integración; no se realizan cobros reales.</p>
     </main>
 
     <script src="../api.js"></script>
@@ -133,6 +133,7 @@
         APROBADA_POR_PROPIETARIO: ['por-pagar','Aprobada · Pago pendiente','bg-blue-100 text-blue-900'],
         CONFIRMADA_PAGADA: ['confirmadas','Confirmada y pagada','bg-green-100 text-green-900'],
         RECHAZADA: ['historial','Rechazada','bg-red-100 text-red-900'],
+        REVISION_ADMIN: ['pendientes','Pago en revisión administrativa','bg-amber-100 text-amber-900'],
         EXPIRADA: ['historial','Expirada','bg-slate-100 text-slate-700'],
         EN_VERIFICACION_KYC: ['pendientes','Verificación en curso','bg-amber-100 text-amber-900'],
         CANCELADA: ['historial','Cancelada','bg-slate-100 text-slate-700'],
@@ -158,11 +159,40 @@
         left.append(make('p','text-xs text-on-surface-variant break-all','Solicitud: '+String(r.id || 'Sin código')));
         const right = make('div','flex flex-col items-start md:items-end gap-2');
         const unit = ({HORA:'hora',DIA:'día',MES:'mes',SEMANA:'semana'})[String(r.modalidad||'').toUpperCase()] || 'período';
-        right.append(make('p','text-lg font-bold text-primary whitespace-nowrap',money(r.importeTotal)+' total · '+r.cantidadUnidades+' '+unit));
+        right.append(make('p','text-lg font-bold text-primary whitespace-nowrap',money(r.importeTotal)+' total · '+r.cantidadUnidades+' '+unit+(r.cantidadUnidades===1?'':'s')));
         const button = make('button','text-sm font-semibold text-on-surface border border-outline-variant rounded-lg px-4 py-2 hover:bg-surface-container-low','Ver detalles');
         button.type = 'button'; button.addEventListener('click',()=>showDetail(r)); right.append(button);
-        if (tab === 'por-pagar') right.append(make('p','text-xs text-on-surface-variant max-w-64','Pago todavía no disponible en el prototipo; no se ha realizado ningún cobro.'));
+        if (tab === 'por-pagar') {
+          const pay=make('button','text-sm bg-primary text-white rounded-lg px-4 py-2 font-semibold','Pagar con Webpay (prueba)');
+          pay.type='button';pay.onclick=()=>paymentDialog(r);right.append(pay);
+          right.append(make('p','text-xs text-on-surface-variant','Retención hasta '+dateFmt(r.venceEn)));
+        }
         box.append(left,right); return {box,tab};
+      }
+      async function paymentDialog(r){
+        const backdrop=make('div','fixed inset-0 z-[100] bg-slate-900/60 flex items-center justify-center p-4');
+        const card=make('div','bg-white rounded-2xl shadow-xl p-6 w-full max-w-lg space-y-4');
+        card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-label','Pago Webpay');
+        card.append(make('h2','text-xl font-bold text-primary','Webpay Plus · Integración'),
+          make('p','text-sm bg-amber-100 text-amber-900 rounded-lg p-3','Solo utiliza las tarjetas ficticias de Transbank. No se realiza ningún cobro real.'),
+          make('p','text-lg font-bold text-primary',r.tituloEspacio+' · '+money(r.importeTotal)));
+        const status=make('p','text-sm text-on-surface-variant','Al continuar irás al formulario de Transbank.');
+        status.setAttribute('role','status');
+        const pay=make('button','w-full bg-primary text-white rounded-lg p-3 font-semibold','Ir a Webpay de pruebas');
+        const close=make('button','w-full underline text-sm','Cancelar');
+        pay.type=close.type='button';close.onclick=()=>backdrop.remove();
+        pay.onclick=async()=>{
+          pay.disabled=close.disabled=true;status.textContent='Creando transacción…';
+          try{
+            const tx=await EspaciosAPI.request('/transactions/initiate',{method:'POST',authenticated:true,body:{bookingId:r.id}});
+            if(tx.resultado){location.href='mi-actividad.html?webpay='+encodeURIComponent(tx.resultado);return;}
+            if(!tx.token||new URL(tx.url).origin!=='https://webpay3gint.transbank.cl')throw new Error('Destino de integración inválido');
+            const form=document.createElement('form');form.method='POST';form.action=tx.url;
+            const token=document.createElement('input');token.type='hidden';token.name='token_ws';token.value=tx.token;
+            form.append(token);document.body.append(form);form.submit();
+          }catch(error){status.textContent=error.message;pay.disabled=close.disabled=false;}
+        };
+        card.append(status,pay,close);backdrop.append(card);document.body.append(backdrop);pay.focus();
       }
       function showDetail(r) {
         const backdrop = make('div','fixed inset-0 z-[100] bg-slate-900/60 flex items-center justify-center p-4');
@@ -175,6 +205,8 @@
           ['Modalidad',r.modalidad],['Propósito',r.proposito],
           ['Precio por unidad',money(r.precioBase)],['Total',money(r.importeTotal)],['Unidades',r.cantidadUnidades]
         ];
+        if (r.reservaId) fields.push(['Reserva',r.reservaId],['Dirección acordada',r.direccionAcordada]);
+        if (r.comprobante) fields.push(['Folio del comprobante',r.comprobante.folio],['Emisión',dateFmt(r.comprobante.fecha)],['Leyenda',r.comprobante.leyenda]);
         if (r.venceEn && r.estado==='APROBADA_POR_PROPIETARIO') fields.push(['Retención vigente hasta',dateFmt(r.venceEn)]);
         if (r.motivoRechazo || r.motivo) fields.push(['Motivo del rechazo',r.motivoRechazo || r.motivo]);
         if (r.motivoVerificacion) fields.push(['Solicitud de verificación',r.motivoVerificacion]);
@@ -212,6 +244,15 @@
         render();
       }
       window.addEventListener('pageshow',refresh);
+      const webpayResult=new URLSearchParams(location.search).get('webpay');
+      const messages={aprobado:'Webpay aprobó el pago de prueba. Consulta la reserva confirmada.',rechazado:'Pago de prueba rechazado. Puedes reintentar mientras la retención esté vigente.',cancelado:'No se confirmó el pago. Consulta el estado antes de reintentar.',revision:'El pago requiere revisión administrativa. No se confirmó una reserva.',error:'No fue posible determinar el resultado. Consulta el estado antes de volver a pagar.'};
+      if(Object.prototype.hasOwnProperty.call(messages,webpayResult)){
+        const banner=make('p','rounded-lg p-4 my-4 '+(webpayResult==='aprobado'?'bg-green-100 text-green-900':'bg-amber-100 text-amber-900'),messages[webpayResult]);
+        document.querySelector('ul[role="tablist"]').before(banner);
+        const tab=webpayResult==='aprobado'?2:1;
+        window.switchTab(tab===2?'confirmadas':'por-pagar',document.querySelectorAll('ul[role="tablist"] button')[tab]);
+        history.replaceState(null,'',location.pathname);
+      }
       refresh();
     })();
     </script>
