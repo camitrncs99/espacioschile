@@ -1,3 +1,4 @@
+import { getWeeklyRules, isHabituallyAvailable, normalizeWeeklyRules } from './habitual-availability';
 import { expireBookingKyc } from '../kyc/booking-kyc';
 import { Injectable, NotFoundException, ForbiddenException, BadRequestException, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -161,7 +162,7 @@ export class SpacesService {
     if (publication.estado !== PublicationStatus.APROBADA) {
       throw new NotFoundException('Publicación no disponible');
     }
-    return this.publicView(publication);
+    return { ...this.publicView(publication), habitual: await getWeeklyRules(this.spacesRepository.manager, publication.espacioId) };
   }
 
   private panelView(p: Publicacion) {
@@ -221,7 +222,35 @@ export class SpacesService {
        UNION ALL SELECT s.id_solicitud,s.inicio,s.fin,NULL,'SOLICITUD' FROM solicitudes_arriendo s JOIN publicaciones p ON p.id_publicacion=s.publicacion_id WHERE p.espacio_id=$1 AND s.estado IN ('PENDIENTE_APROBACION','EN_VERIFICACION_KYC')
        ORDER BY inicio`, [space],
     );
-    return { events };
+    return { events, habitual: await getWeeklyRules(manager, space) };
+  }
+
+  async updateHabitual(id: string, body: { rules: unknown }, user: Usuario) {
+    return this.spacesRepository.manager.transaction(async manager => {
+      const space = await this.ownedSpace(manager, id, user, true);
+      const [publication] = await manager.query('SELECT modalidad FROM publicaciones WHERE id_publicacion=$1',[id]);
+      const rules = normalizeWeeklyRules(body?.rules, publication.modalidad === 'HORA');
+      // La modificación y la comprobación se realizan bajo el mismo bloqueo
+      // que las aprobaciones, los bloqueos manuales y los pagos.
+      await manager.query('DELETE FROM disponibilidad_habitual WHERE espacio_id=$1',[space]);
+      for (const rule of rules) {
+        await manager.query(
+          'INSERT INTO disponibilidad_habitual (espacio_id,dia_semana,hora_inicio,hora_fin) VALUES ($1,$2,$3,$4)',
+          [space,rule.day,rule.start,rule.end],
+        );
+      }
+      const commitments = await manager.query(
+        `SELECT inicio,fin FROM reservas WHERE espacio_id=$1 AND estado='CONFIRMADA' AND fin>NOW()
+         UNION ALL SELECT inicio,fin FROM retenciones WHERE espacio_id=$1 AND estado='VIGENTE' AND vence_en>NOW()`,
+        [space],
+      );
+      for (const event of commitments) {
+        if (!(await isHabituallyAvailable(manager,space,event.inicio,event.fin))) {
+          throw new ConflictException('El nuevo horario excluye una reserva confirmada o retención vigente. Se conservó la programación anterior.');
+        }
+      }
+      return { habitual: await getWeeklyRules(manager,space) };
+    });
   }
 
   async createBlock(id: string, body: { startDate: string; endDate: string; reason?: string }, user: Usuario) {

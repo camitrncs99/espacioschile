@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
+import { assertHabitualAvailability } from '../spaces/habitual-availability';
 import { expireBookingKyc } from '../kyc/booking-kyc';
 import {
   SolicitudArriendo,
@@ -76,6 +77,8 @@ export class BookingsService {
       );
     }
 
+    await assertHabitualAvailability(this.requestsRepository.manager,publicacion.espacioId,start,end);
+
     const conflictingReservation = await this.reservationsRepository
       .createQueryBuilder('reserva')
       .where('reserva.espacio_id = :espacioId', {
@@ -131,7 +134,7 @@ export class BookingsService {
     });
     if (duplicate) throw new BadRequestException('Ya enviaste una solicitud para este período');
     const diffHours = (end.getTime() - start.getTime()) / 3600000;
-    if (publicacion.modalidad === PricingModality.HORA && !Number.isInteger(diffHours)) {
+    if (publicacion.modalidad === PricingModality.HORA && (!Number.isInteger(diffHours) || start.getUTCMinutes() !== 0 || start.getUTCSeconds() !== 0 || start.getUTCMilliseconds() !== 0 || end.getUTCMinutes() !== 0 || end.getUTCSeconds() !== 0 || end.getUTCMilliseconds() !== 0)) {
       throw new BadRequestException('Para arriendos por hora, selecciona un intervalo de horas completas');
     }
     const divisor = { HORA:1, DIA:24, SEMANA:168, MES:720 }[publicacion.modalidad];
@@ -296,6 +299,7 @@ export class BookingsService {
            ) UPDATE solicitudes_arriendo SET estado='EXPIRADA' WHERE id_solicitud IN (SELECT solicitud_id FROM expiradas) AND estado='APROBADA'`,
           [space.id],
         );
+        await assertHabitualAvailability(manager,space.id,request.inicio,request.fin);
         const conflict = await manager.query(
           `SELECT 1 FROM reservas WHERE espacio_id=$1 AND estado IN ('CONFIRMADA','FINALIZADA') AND inicio<$3 AND fin>$2
            UNION ALL SELECT 1 FROM retenciones WHERE espacio_id=$1 AND estado='VIGENTE' AND inicio<$3 AND fin>$2

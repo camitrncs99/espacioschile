@@ -171,6 +171,11 @@
     Calculando...
 </div>
 </div>
+<div class="space-y-xs border border-outline-variant rounded-lg p-3">
+<p class="font-semibold text-sm">Horario habitual</p>
+<div id="weekly-availability" class="text-sm text-on-surface-variant"></div>
+<p class="text-xs text-on-surface-variant">Hora de Chile continental. Además se validan bloqueos, retenciones y reservas.</p>
+</div>
 <div class="space-y-sm">
 <label for="rental-start" class="block font-label-md text-label-md text-on-surface-variant mb-xs">Fecha de Inicio de Arriendo</label>
 <div class="relative">
@@ -363,6 +368,16 @@
     try {
       const publication = await EspaciosAPI.request('/spaces/'+encodeURIComponent(id));
       render(SpaceCatalog.normalize(publication));
+      const weekly=$('weekly-availability'), rules=publication.habitual||[];
+      const days=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+      weekly.replaceChildren();
+      if(!rules.length)weekly.textContent='Sin restricción semanal configurada.';
+      else for(const day of [1,2,3,4,5,6,0]){
+        const periods=rules.filter(r=>r.day===day);
+        const line=document.createElement('p');
+        line.textContent=days[day]+': '+(periods.length?periods.map(r=>r.start+'–'+r.end).join(', '):'No disponible');
+        weekly.append(line);
+      }
     } catch(error) {
       errorState('Espacio no disponible');
       $('detail-notice').textContent=error.message;
@@ -379,7 +394,7 @@
     if(!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||start<=new Date()||end<=start){
       feedbackText('Selecciona fechas futuras y un término posterior al inicio.');return;
     }
-    if(hourly&&((end-start)%3600000!==0)){feedbackText('Selecciona un intervalo de horas completas.');return;}
+    if(hourly&&((end-start)%3600000!==0||start.getMinutes()!==0||end.getMinutes()!==0)){feedbackText('Selecciona un intervalo de horas completas.');return;}
     submit.disabled=true;
     try{
       const request=await EspaciosAPI.request('/bookings',{method:'POST',authenticated:true,body:{

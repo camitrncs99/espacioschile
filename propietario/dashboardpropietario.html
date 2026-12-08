@@ -111,8 +111,9 @@
 <style>
         body { font-family: 'Inter', sans-serif; }
     </style>
+<link rel="stylesheet" href="../propietario/panel-propietario.css">
 </head>
-<body class="bg-surface text-on-surface min-h-screen flex flex-col font-body-md text-body-md">
+<body data-owner-section="spaces" class="bg-surface text-on-surface min-h-screen flex flex-col font-body-md text-body-md">
 <!-- TopNavBar -->
 <header class="bg-surface-container-lowest dark:bg-surface-container-low font-title-lg text-title-lg docked full-width top-0 border-b border-outline-variant dark:border-outline flat no shadows sticky z-50">
 <div class="flex justify-between items-center px-margin-desktop w-full max-w-max-width mx-auto h-[72px]">
@@ -132,35 +133,9 @@
 </div>
 </div>
 </header>
-<div class="flex flex-1 w-full max-w-max-width mx-auto">
+<div class="owner-layout">
 <!-- Sidebar -->
-<aside class="w-64 border-r border-outline-variant hidden lg:flex flex-col py-lg px-md gap-sm shrink-0 min-h-[calc(100vh-72px)] bg-surface">
-<a class="flex items-center gap-sm px-sm py-xs rounded-lg bg-surface-container-highest text-primary font-title-lg text-title-lg shadow-sm" href="dashboardpropietario.html">
-<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">warehouse</span>
-                Mis Espacios
-            </a><a class="flex items-center gap-sm px-sm py-xs rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors font-body-lg text-body-lg" href="gestionreservas.html">
-<span class="material-symbols-outlined" style='font-variation-settings: "FILL" 0;'>calendar_month</span>Mis Reservas</a>
-<a class="flex items-center gap-sm px-sm py-xs rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors font-body-lg text-body-lg" href="gestioncalendario.html">
-<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">calendar_today</span>
-                Calendario
-            </a>
-<a class="flex items-center gap-sm px-sm py-xs rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors font-body-lg text-body-lg" href="#">
-<span class="material-symbols-outlined" style='font-variation-settings: "FILL" 0;'>mail</span>
-                Mensajes
-            </a>
-<a class="flex items-center gap-sm px-sm py-xs rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors font-body-lg text-body-lg" href="#">
-<span class="material-symbols-outlined" style='font-variation-settings: "FILL" 0;'>payments</span>
-                Pagos
-            </a>
-<a class="flex items-center justify-between px-sm py-xs rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors font-body-lg text-body-lg" href="../verificacion/verificacionidentidad.html"><div class="flex items-center gap-sm"><span class="material-symbols-outlined text-secondary" style='font-variation-settings: "FILL" 1;'>verified_user</span>Verificación de Identidad</div><span class="bg-surface-container-high text-primary text-[11px] font-semibold px-1.5 py-0.5 rounded-full">Consultar estado</span></a><a class="flex items-center gap-sm px-sm py-xs rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors font-body-lg text-body-lg" href="#">
-<span class="material-symbols-outlined" style='font-variation-settings: "FILL" 0;'>settings</span>
-                Configuración
-            </a>
-<a class="flex items-center gap-sm px-sm py-xs rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors font-body-lg text-body-lg" href="#" id="owner-logout">
-<span class="material-symbols-outlined">logout</span>
-                Cerrar Sesión
-            </a>
-</aside>
+
 <!-- Main Content -->
 <main class="flex-1 py-lg px-margin-mobile md:px-margin-desktop overflow-y-auto">
 <!-- Header Section -->
@@ -222,6 +197,7 @@
 </div>
 </footer>
 <script src="../api.js"></script>
+<script src="../propietario/panel-propietario.js"></script>
 <script>(() => {
 'use strict';
 const SESSION='espacioschile_user';
@@ -281,7 +257,7 @@ async function showDetails(id){const x=records().find(v=>v.id===id);if(!x)return
 }
 $('close-owner-details').addEventListener('click',()=>{currentId=null;clearUrls();$('owner-details').classList.add('hidden')});
 $('owner-status-filter').addEventListener('change',render);
-$('owner-logout')?.addEventListener('click',e=>{e.preventDefault();localStorage.removeItem(SESSION);location.href='../auth/login.html'});
+
 window.addEventListener('pageshow',refresh);
 window.addEventListener('pagehide',clearUrls);
 render();

@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, ParseUUIDPipe } from '@nestjs/common';
+import { Controller, Get, Post, Put, Patch, Delete, Body, Param, Query, UseGuards, ParseUUIDPipe } from '@nestjs/common';
 import { SpacesService } from './spaces.service';
 import { SearchSpacesDto } from './dto/search-spaces.dto';
 import { CreateSpaceDto } from './dto/create-space.dto';
@@ -55,6 +55,12 @@ export class SpacesController {
   @UseGuards(JwtAuthGuard)
   availability(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: User) {
     return this.spacesService.availability(id, user);
+  }
+
+  @Put(':id/availability')
+  @UseGuards(JwtAuthGuard)
+  updateHabitual(@Param('id', ParseUUIDPipe) id: string, @Body() body: { rules: unknown }, @CurrentUser() user: User) {
+    return this.spacesService.updateHabitual(id, body, user);
   }
 
   @Post(':id/blocks')

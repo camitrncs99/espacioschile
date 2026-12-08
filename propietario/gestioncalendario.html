@@ -5,9 +5,12 @@
 <title>Calendario y disponibilidad | EspaciosChile</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f7fc;color:#0b1c30;font:16px system-ui,sans-serif}a{color:#003366}header,footer{background:white;padding:20px 5%;border-bottom:1px solid #c3c6d1;display:flex;gap:24px;align-items:center;flex-wrap:wrap}header strong{font-size:25px;color:#001e40}nav{display:flex;gap:20px;flex-wrap:wrap}main{max-width:1250px;margin:auto;padding:28px 20px}h1{font-size:32px;margin:0}p{color:#43474f}section{background:white;border:1px solid #c3c6d1;border-radius:14px;padding:20px;margin:20px 0}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}label{display:block;font-weight:600}select,input,button{font:inherit;border:1px solid #c3c6d1;border-radius:8px;padding:10px;background:white;color:#001e40}button{cursor:pointer;font-weight:600}button.primary{background:#001e40;color:white}button:disabled{opacity:.5;cursor:default}input,select{max-width:100%;width:100%;margin-top:6px}#grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.day{min-height:78px;text-align:left;border:1px solid #e1e5ed;padding:8px;border-radius:5px;display:flex;flex-direction:column;gap:4px}.day[aria-pressed=true]{outline:2px solid #003366;background:#eff4ff}.weekday{text-align:center;font-size:13px;font-weight:700;padding:6px}.mark{font-size:11px;display:block;border-radius:4px;padding:3px;overflow-wrap:anywhere}.RESERVA{background:#d7f8e2;color:#006d36}.RETENCION{background:#fff0c7;color:#694900}.BLOQUEO{background:#ffdad6;color:#93000a}.SOLICITUD{background:#d5e3ff;color:#003366}.legend{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.fields{display:grid;grid-template-columns:1fr 1fr;gap:15px}.event{border-top:1px solid #ddd;padding:12px 0;overflow-wrap:anywhere}#message{white-space:pre-wrap;color:#93000a}footer{font-size:14px}@media(max-width:600px){.day{min-height:55px;padding:3px;font-size:12px}.mark{font-size:9px}.fields{grid-template-columns:1fr}section{padding:10px}}
+
+.weekly-row{display:grid;grid-template-columns:1.3fr 1fr 1fr auto;gap:12px;align-items:end;margin:10px 0}.weekly-row button{align-self:end}.weekly-row label{min-width:0}.weekly-off{background:#eceef2!important}.mark.HABITUAL{background:#eceef2;color:#444;white-space:normal;overflow-wrap:anywhere}.weekly-toggle{display:flex;align-items:center;gap:10px}.weekly-toggle input{width:auto;margin:0}.weekly-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}@media(max-width:600px){.weekly-row{grid-template-columns:1fr 1fr}.weekly-row label:first-child{grid-column:1/-1}}
 </style>
+<link rel="stylesheet" href="../propietario/panel-propietario.css">
 </head>
-<body>
+<body data-owner-section="calendar">
 <header><strong>EspaciosChile</strong><nav><a href="dashboardpropietario.html">Mis espacios</a><a href="gestionreservas.html">Mis reservas</a><b>Calendario</b><a href="../cliente/mi-actividad.html">Mi actividad</a></nav></header>
 <main>
 <h1>Calendario y disponibilidad</h1>
@@ -18,15 +21,24 @@
 <div class="row"><button id="prev" type="button" aria-label="Mes anterior">←</button><h2 id="month"></h2><button id="next" type="button" aria-label="Mes siguiente">→</button><button id="today" type="button">Hoy</button><button id="refresh" type="button">Actualizar</button></div>
 <div class="legend"><span class="mark RESERVA">Reserva confirmada</span><span class="mark RETENCION">Retención vigente</span><span class="mark BLOQUEO">Bloqueo manual</span><span class="mark SOLICITUD">Solicitud pendiente</span></div>
 <div id="grid"></div>
-<p>Selecciona un día para ver sus movimientos. Un día sin eventos no garantiza disponibilidad; la solicitud se valida en el servidor. Horario de Chile continental: America/Santiago.</p>
+<p>Selecciona un día para ver sus movimientos. Un día sin eventos no garantiza disponibilidad; los horarios habituales, bloqueos y reservas se validan en el servidor. Horario de Chile continental: America/Santiago.</p>
 <h3 id="day-title"></h3><div id="events"></div>
 </section>
-<section><h2>Bloquear disponibilidad</h2><p>Registra un cierre por mantenimiento, uso personal u otro motivo. No se cancelarán reservas existentes. Los horarios habituales recurrentes no se modifican desde este panel.</p>
+<section><h2>Disponibilidad habitual</h2>
+<p>Define los días y horarios que se repiten cada semana en horario de Chile continental. Las reservas confirmadas y retenciones vigentes no se modifican.</p>
+<form id="weekly-form"><fieldset id="weekly-fields" disabled style="border:0;padding:0;margin:0">
+<label class="weekly-toggle"><input type="checkbox" id="weekly-enabled"> Restringir a días y horarios específicos</label>
+<p id="weekly-hint"></p><div id="weekly-rows"></div>
+<div class="weekly-actions"><button type="button" id="weekly-add">Agregar tramo</button><button class="primary" type="submit">Guardar horario habitual</button></div>
+</fieldset></form><p id="weekly-message" role="status" aria-live="polite"></p>
+</section>
+<section><h2>Bloquear disponibilidad</h2><p>Registra un cierre por mantenimiento, uso personal u otro motivo. No se cancelarán reservas existentes.</p>
 <form id="block-form"><fieldset id="fields" disabled style="border:0;padding:0;margin:0"><div class="fields"><label>Inicio<input id="start" type="datetime-local" required></label><label>Término<input id="end" type="datetime-local" required></label></div><label style="margin:16px 0">Motivo (opcional)<input id="reason" maxlength="250" placeholder="Ej. mantenimiento"></label><button class="primary" type="submit">Guardar bloqueo</button></fieldset></form>
 <h3>Bloqueos futuros y vigentes</h3><div id="blocks"></div>
 </section>
 </main><footer><a href="dashboardpropietario.html">Volver a Mis espacios</a><a href="../terminos-y-condiciones.html">Términos y condiciones</a><a href="../politica-de-privacidad.html">Privacidad</a><a href="../contacto.html">Contacto Local</a></footer>
 <script src="../api.js"></script>
+<script src="../propietario/panel-propietario.js"></script>
 <script>
 (() => {
 'use strict';
@@ -38,16 +50,58 @@ const local=d=>{const p=parts(d);return p.year+'-'+p.month+'-'+p.day+'T'+p.hour+
 function chileInstant(value){const target=Date.parse(value+'Z');if(!Number.isFinite(target))throw Error('Fecha inválida');let t=target;for(let i=0;i<4;i++){const delta=target-Date.parse(local(new Date(t))+'Z');if(!delta)break;t+=delta}if(local(new Date(t))!==value)throw Error('La hora no existe por el cambio de horario de Chile');return new Date(t)}
 const fmt=d=>new Date(d).toLocaleString('es-CL',{timeZone:zone,dateStyle:'short',timeStyle:'short'});
 const labels={RESERVA:'Reserva confirmada',RETENCION:'Retención vigente',BLOQUEO:'Bloqueo manual',SOLICITUD:'Solicitud pendiente'};
-let selected=key(new Date()), month=new Date(selected+'T12:00:00Z'), events=[], revision=0;
+let selected=key(new Date()), month=new Date(selected+'T12:00:00Z'), events=[], habitual=[], revision=0, weeklyBusy=false;
 const dayKey=(y,m,d)=>new Date(Date.UTC(y,m,d,12)).toISOString().slice(0,10);
 function forDay(day){return events.filter(e=>{const a=key(new Date(e.inicio)),b=key(new Date(new Date(e.fin).getTime()-1));return a<=day&&b>=day})}
 function element(tag,text,cls){const el=document.createElement(tag);el.textContent=text;if(cls)el.className=cls;return el}
 function detail(e,allowRemove){const div=element('div','', 'event');div.append(element('strong',labels[e.tipo]||e.tipo),element('p',fmt(e.inicio)+' — '+fmt(e.fin)+(e.motivo?' · '+e.motivo:'')));if(allowRemove){const b=element('button','Quitar bloqueo');b.onclick=async()=>{if(!confirm('¿Quitar este bloqueo?'))return;b.disabled=true;try{await EspaciosAPI.request('/spaces/'+$('space').value+'/blocks/'+e.id,{method:'DELETE',authenticated:true});await load();$('message').textContent='Bloqueo eliminado.'}catch(err){$('message').textContent=err.message;b.disabled=false}};div.append(b)}return div}
-function render(){const y=month.getUTCFullYear(),m=month.getUTCMonth();$('month').textContent=new Date(Date.UTC(y,m,15)).toLocaleDateString('es-CL',{month:'long',year:'numeric',timeZone:'UTC'});const grid=$('grid');grid.replaceChildren();for(const w of ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'])grid.append(element('div',w,'weekday'));const offset=(new Date(Date.UTC(y,m,1)).getUTCDay()+6)%7;for(let i=0;i<offset;i++)grid.append(document.createElement('div'));for(let d=1;d<=new Date(Date.UTC(y,m+1,0)).getUTCDate();d++){const k=dayKey(y,m,d),b=element('button',String(d),'day');b.type='button';b.setAttribute('aria-pressed',k===selected);const counts={};for(const e of forDay(k))counts[e.tipo]=(counts[e.tipo]||0)+1;for(const [type,count] of Object.entries(counts))b.append(element('span',labels[type]+' · '+count,'mark '+type));b.onclick=()=>{selected=k;render();if(k>=key(new Date())){$('start').value=k+'T09:00';$('end').value=k+'T10:00'}};grid.append(b)}
+function render(){const y=month.getUTCFullYear(),m=month.getUTCMonth();$('month').textContent=new Date(Date.UTC(y,m,15)).toLocaleDateString('es-CL',{month:'long',year:'numeric',timeZone:'UTC'});const grid=$('grid');grid.replaceChildren();for(const w of ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'])grid.append(element('div',w,'weekday'));const offset=(new Date(Date.UTC(y,m,1)).getUTCDay()+6)%7;for(let i=0;i<offset;i++)grid.append(document.createElement('div'));for(let d=1;d<=new Date(Date.UTC(y,m+1,0)).getUTCDate();d++){const k=dayKey(y,m,d),b=element('button',String(d),'day');b.type='button';b.setAttribute('aria-pressed',k===selected);const rules=habitual.filter(r=>r.day===new Date(Date.UTC(y,m,d)).getUTCDay());if(habitual.length){if(!rules.length){b.classList.add('weekly-off');b.append(element('span','Fuera de horario','mark HABITUAL'))}else b.append(element('span',rules.map(r=>r.start+'–'+r.end).join(' · '),'mark HABITUAL'))}const counts={};for(const e of forDay(k))counts[e.tipo]=(counts[e.tipo]||0)+1;for(const [type,count] of Object.entries(counts))b.append(element('span',labels[type]+' · '+count,'mark '+type));b.onclick=()=>{selected=k;render();if(k>=key(new Date())){$('start').value=k+'T09:00';$('end').value=k+'T10:00'}};grid.append(b)}
 $('day-title').textContent='Movimientos del '+selected;$('events').replaceChildren(...forDay(selected).map(e=>detail(e,false)));if(!$('events').children.length)$('events').textContent='Sin movimientos registrados.';$('blocks').replaceChildren(...events.filter(e=>e.tipo==='BLOQUEO'&&new Date(e.fin)>new Date()).map(e=>detail(e,true)));if(!$('blocks').children.length)$('blocks').textContent='No hay bloqueos vigentes o futuros.'}
-async function load(){const id=$('space').value,n=++revision;$('fields').disabled=true;events=[];render();if(!id)return;try{const data=await EspaciosAPI.request('/spaces/'+id+'/availability',{authenticated:true});if(n!==revision)return;events=data.events||[];$('message').textContent='';$('fields').disabled=false;render()}catch(e){if(n===revision)$('message').textContent=e.message}}
+const weekdays=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const hourly=()=>$('space').selectedOptions[0]?.dataset.modality==='hora';
+function makeSelect(values,selected){const sel=document.createElement('select');for(const [value,label] of values){const opt=element('option',label);opt.value=value;sel.append(opt)}sel.value=String(selected);return sel}
+function labelled(name,control){const label=element('label',name);label.append(control);return label}
+const hours=Array.from({length:25},(_,i)=>String(i).padStart(2,'0')+':00');
+function addRule(rule={day:1,start:'09:00',end:'18:00'}){
+  const row=element('div','','weekly-row');
+  const day=makeSelect([1,2,3,4,5,6,0].map(i=>[i,weekdays[i]]),rule.day);
+  const start=makeSelect(hours.slice(0,24).map(h=>[h,h]),hourly()?rule.start:'00:00');
+  const end=makeSelect(hours.slice(1).map(h=>[h,h]),hourly()?rule.end:'24:00');
+  start.disabled=end.disabled=!hourly();
+  if(!start.value)start.value='09:00';if(!end.value)end.value='18:00';
+  const remove=element('button','Quitar');remove.type='button';remove.onclick=()=>row.remove();
+  row.append(labelled('Día',day),labelled('Inicio',start),labelled('Término',end),remove);
+  $('weekly-rows').append(row);
+}
+function renderWeekly(){
+  $('weekly-enabled').checked=habitual.length>0;
+  $('weekly-rows').replaceChildren();
+  habitual.forEach(addRule);updateWeeklyVisibility();
+}
+function updateWeeklyVisibility(){
+  const enabled=$('weekly-enabled').checked;
+  $('weekly-rows').hidden=!enabled;$('weekly-add').hidden=!enabled;
+  $('weekly-hint').textContent=enabled?(hourly()?'Selecciona tramos en horas completas. 24:00 indica el final del día; los días sin tramos quedan cerrados.':'Selecciona días completos. Para reservar varios días, todo el período debe quedar cubierto.'):'Sin restricciones semanales; siguen aplicándose reservas, retenciones y bloqueos manuales.';
+}
+$('weekly-enabled').onchange=()=>{if($('weekly-enabled').checked&&!$('weekly-rows').children.length)addRule();updateWeeklyVisibility()};
+$('weekly-add').onclick=()=>{if($('weekly-rows').children.length<56)addRule()};
+$('weekly-form').onsubmit=async e=>{
+  e.preventDefault();if(weeklyBusy)return;
+  const rules=$('weekly-enabled').checked?[...$('weekly-rows').children].map(row=>{
+    const [day,start,end]=row.querySelectorAll('select');
+    return {day:Number(day.value),start:start.value,end:end.value};
+  }):[];
+  if($('weekly-enabled').checked&&!rules.length){$('weekly-message').textContent='Agrega al menos un tramo o desactiva la restricción semanal.';return}
+  weeklyBusy=true;$('space').disabled=$('refresh').disabled=$('weekly-fields').disabled=true;
+  try{
+    const data=await EspaciosAPI.request('/spaces/'+$('space').value+'/availability',{method:'PUT',authenticated:true,body:{rules}});
+    habitual=data.habitual||[];renderWeekly();render();$('weekly-message').textContent='Horario habitual guardado.';
+  }catch(err){$('weekly-message').textContent=err.message}
+  finally{weeklyBusy=false;$('space').disabled=$('refresh').disabled=$('weekly-fields').disabled=false}
+};
+async function load(){if(weeklyBusy)return;const id=$('space').value,n=++revision;$('fields').disabled=$('weekly-fields').disabled=true;events=[];habitual=[];$('weekly-message').textContent='';renderWeekly();render();if(!id)return;try{const data=await EspaciosAPI.request('/spaces/'+id+'/availability',{authenticated:true});if(n!==revision)return;events=data.events||[];habitual=data.habitual||[];$('message').textContent='';$('fields').disabled=$('weekly-fields').disabled=false;renderWeekly();render()}catch(e){if(n===revision)$('message').textContent=e.message}}
 $('space').onchange=load;$('refresh').onclick=load;$('prev').onclick=()=>{month.setUTCMonth(month.getUTCMonth()-1,1);render()};$('next').onclick=()=>{month.setUTCMonth(month.getUTCMonth()+1,1);render()};$('today').onclick=()=>{selected=key(new Date());month=new Date(selected+'T12:00Z');render()};
 $('block-form').onsubmit=async e=>{e.preventDefault();$('fields').disabled=true;try{const start=chileInstant($('start').value),end=chileInstant($('end').value);await EspaciosAPI.request('/spaces/'+$('space').value+'/blocks',{authenticated:true,method:'POST',body:{startDate:start.toISOString(),endDate:end.toISOString(),reason:$('reason').value}});$('reason').value='';selected=key(start);month=new Date(selected+'T12:00Z');await load();$('message').textContent='Bloqueo guardado.'}catch(err){$('message').textContent=err.message;$('fields').disabled=false}};
-render();if(!session?.roles?.includes('propietario')){$('message').textContent='Inicia sesión como propietario para consultar tu calendario.';return}EspaciosAPI.request('/spaces/mine',{authenticated:true}).then(rows=>{for(const p of rows){const o=element('option',p.titulo+' · '+p.estado);o.value=p.id;$('space').append(o)}$('space').disabled=!rows.length;if(rows.length)load();else $('message').textContent='Todavía no tienes espacios publicados.'}).catch(e=>$('message').textContent=e.message);
+render();if(!session?.roles?.includes('propietario')){$('message').textContent='Inicia sesión como propietario para consultar tu calendario.';return}EspaciosAPI.request('/spaces/mine',{authenticated:true}).then(rows=>{for(const p of rows){const o=element('option',p.titulo+' · '+p.estado);o.value=p.id;o.dataset.modality=p.modalidad;$('space').append(o)}$('space').disabled=!rows.length;if(rows.length)load();else $('message').textContent='Todavía no tienes espacios publicados.'}).catch(e=>$('message').textContent=e.message);
 })();
 </script></body></html>
