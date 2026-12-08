@@ -44,7 +44,8 @@
     const session = {
       id: u.id, email: u.email, nombre: [u.firstName, u.lastName].filter(Boolean).join(' '),
       isLoggedIn: true, rol, roles, kycStatus: u.kycStatus,
-      propietarioHabilitado: roles.includes('propietario'), accessToken: data.accessToken
+      propietarioHabilitado: roles.includes('propietario'), accessToken: data.accessToken,
+      fotoPerfil: u.fotoPerfil ?? null
     };
     localStorage.setItem(key, JSON.stringify(session));
     return session;

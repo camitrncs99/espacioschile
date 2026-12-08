@@ -82,6 +82,7 @@ export class AuthService {
       role,
       roles,
       kycStatus: user.estadoVerificacion,
+      fotoPerfil: user.perfil?.fotoPerfilUrl ?? null,
     };
   }
 

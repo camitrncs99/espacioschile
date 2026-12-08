@@ -375,8 +375,13 @@
       EspaciosAPI.request('/reviews/space/'+encodeURIComponent(id)).then(data=>{
         EspaciosReviews.renderPublic($('public-reviews'),data);
         const owner=$('public-owner');owner.replaceChildren();
+        const photo=data.propietario.foto;
+        if(typeof photo==='string'&&/^(https:\/\/|data:image\/(jpeg|png|webp);base64,)/i.test(photo)){
+          const image=document.createElement('img');image.src=photo;image.alt='Foto de perfil del propietario';image.style.cssText='width:48px;height:48px;object-fit:cover;border-radius:50%;display:block;margin-bottom:8px';owner.append(image);
+        }
         const link=document.createElement('a');link.href='perfilpublico.html?id='+encodeURIComponent(data.propietario.id);link.textContent=data.propietario.nombre;owner.append(link);
         if(data.propietario.verificado)owner.append(document.createTextNode(' · Identidad verificada'));
+        if(data.propietario.cantidad)owner.append(document.createTextNode(' · '+Number(data.propietario.promedio).toLocaleString('es-CL')+'/5 ('+data.propietario.cantidad+' valoraciones)'));
       }).catch(()=>{$('public-owner').textContent='Información no disponible';$('public-reviews').textContent='No fue posible consultar las valoraciones.'});
       const weekly=$('weekly-availability'), rules=publication.habitual||[];
       const days=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];

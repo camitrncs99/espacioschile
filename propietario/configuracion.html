@@ -2,17 +2,49 @@
 <html lang="es-CL">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Configuración | EspaciosChile</title>
+<title>Mi perfil | EspaciosChile</title>
 <link rel="stylesheet" href="../soporte.css">
 <link rel="stylesheet" href="panel-propietario.css">
+<style>
+#profile-photo{width:100px;height:100px;object-fit:cover;border-radius:50%;border:1px solid #c3c6d1}
+#personal-data{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+#personal-data dt{font-weight:650}#personal-data dd{margin:0;overflow-wrap:anywhere}
+#profile-form [readonly]{background:#f5f7fc}
+</style>
 </head>
-<body data-owner-section="settings" data-owner-placeholder>
-<header><a class="brand" href="../inicio.html">EspaciosChile</a><nav><a href="../publicar/publicarespacio.html">Publicar espacio</a><a href="../explorer/buscadorespacios.html">Buscar</a><a href="dashboardpropietario.html">Mi Cuenta</a><a href="../cliente/mi-actividad.html">Mi actividad</a></nav></header>
+<body data-owner-section="settings" data-owner-shared>
+<header><a class="brand" href="../inicio.html">EspaciosChile</a><nav><a href="../publicar/publicarespacio.html">Publicar espacio</a><a href="../explorer/buscadorespacios.html">Buscar</a><a href="../cliente/mi-actividad.html">Mi actividad</a><a href="../contacto.html">Contacto Local</a></nav></header>
 <main>
-<h1>Configuración</h1><p>Accede a las opciones de tu cuenta de propietario.</p>
-<section><h2>Funcionalidad pendiente</h2><p>La edición de datos del perfil y las preferencias de cuenta aún no están implementadas. Puedes consultar la verificación de tu identidad y los documentos de privacidad de la plataforma.</p><a href="../verificacion/verificacionidentidad.html">Consultar verificación</a></section>
+<h1>Configuración · Mi perfil</h1>
+<p>Consulta tus datos personales y administra los datos editables de tu cuenta.</p>
+<p class="notice">Entorno académico: usa solamente datos y fotografías ficticias. El nombre, la descripción y la fotografía son visibles en el perfil público; el correo, RUT y teléfono no se publican.</p>
+<p id="message" role="status" aria-live="polite">Consultando perfil…</p>
+<div id="profile-content" hidden>
+<section><h2>Datos personales</h2>
+<dl id="personal-data"></dl><p class="muted">Los datos de identidad y correo electrónico no se pueden modificar directamente.</p>
+</section>
+<section>
+<h2>Editar perfil</h2>
+<form id="profile-form">
+<label for="phone">Teléfono</label><input id="phone" type="tel" maxlength="20" autocomplete="tel">
+<label for="description">Descripción pública</label><textarea id="description" maxlength="1000" placeholder="Cuéntanos sobre ti, sin incluir información privada."></textarea>
+<label for="photo">Fotografía pública de perfil</label>
+<img id="profile-photo" alt="Vista previa de tu foto" hidden>
+<p id="photo-status" class="muted">Sin fotografía.</p>
+<input id="photo" type="file" accept="image/jpeg,image/png,image/webp">
+<p class="muted">JPEG, PNG o WebP de hasta 5 MB. Se ajustará a un máximo de 512 píxeles y 512 KB.</p>
+<button type="button" id="remove-photo">Quitar fotografía</button>
+<p><button class="primary" type="submit" id="save">Guardar cambios</button></p>
+</form>
+<a id="public-profile" href="../explorer/perfilpublico.html">Ver mi perfil público</a>
+</section>
+<section><h2>Verificación y funciones de propietario</h2><p id="identity-status"></p><p id="owner-status"></p><a href="../verificacion/verificacionidentidad.html" id="identity-link">Consultar verificación</a></section>
+</div>
 </main>
 <footer><a href="../terminos-y-condiciones.html">Términos y condiciones</a><a href="../politica-de-privacidad.html">Privacidad</a><a href="../contacto.html">Contacto Local</a></footer>
+<script src="../api.js"></script>
 <script src="panel-propietario.js"></script>
+<script src="../avatar-session.js"></script>
+<script src="perfil-personal.js"></script>
 </body>
 </html>

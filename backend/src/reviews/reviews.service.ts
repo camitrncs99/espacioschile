@@ -81,11 +81,13 @@ export class ReviewsService {
   }
 
   async space(publicationId:string) {
-    const [p]=await this.db.query(`SELECT e.id_espacio,e.propietario_id,u.nombres,u.apellidos,u.estado_verificacion
+    const [p]=await this.db.query(`SELECT e.id_espacio,e.propietario_id,u.nombres,u.apellidos,u.estado_verificacion,pr.foto_perfil_url
       FROM publicaciones p JOIN espacios e ON e.id_espacio=p.espacio_id JOIN usuarios u ON u.id_usuario=e.propietario_id
+      LEFT JOIN perfiles pr ON pr.usuario_id=u.id_usuario
       WHERE p.id_publicacion=$1 AND p.estado='APROBADA' AND u.estado_cuenta='ACTIVA'`,[publicationId]);
     if(!p)throw new NotFoundException('Publicación no disponible');
-    return {...await this.publicReviews('v.espacio_id=$1',p.id_espacio),propietario:{id:p.propietario_id,nombre:[p.nombres,p.apellidos].join(' '),verificado:p.estado_verificacion==='VERIFICADO'}};
+    const [ratings]=await this.db.query('SELECT COUNT(*)::int AS cantidad,ROUND(AVG(puntuacion),1)::float AS promedio FROM valoraciones WHERE destinatario_id=$1 AND visible=TRUE',[p.propietario_id]);
+    return {...await this.publicReviews('v.espacio_id=$1',p.id_espacio),propietario:{id:p.propietario_id,nombre:[p.nombres,p.apellidos].join(' '),verificado:p.estado_verificacion==='VERIFICADO',foto:p.foto_perfil_url,...ratings}};
   }
 
   async profile(id:string) {

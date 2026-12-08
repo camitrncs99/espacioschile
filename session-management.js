@@ -1,5 +1,6 @@
 (() => {
-  const homeUrl = () => new URL('../inicio.html', window.location.href).href;
+  const scriptUrl = document.currentScript.src;
+  const homeUrl = () => new URL('inicio.html', scriptUrl).href;
 
   const logout = () => {
     localStorage.removeItem('espacioschile_user');
@@ -54,14 +55,6 @@
   if (role === 'admin') panelUrl = '../admin/moderaciondeespacios.html';
   if (role === 'cliente') panelUrl = '../cliente/mi-actividad.html';
 
-  const previousImage = avatarLink && avatarLink.querySelector('img');
-  const profileImageUrl = session.fotoPerfil
-    || session.foto
-    || session.avatar
-    || session.profilePicture
-    || session.photo
-    || (previousImage && previousImage.getAttribute('src'))
-    || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80';
   const displayName = session.nombre || session.name || session.email || 'Mi Cuenta';
 
   const accountContainer = document.createElement('div');
@@ -77,7 +70,8 @@
   imageContainer.className = 'w-10 h-10 rounded-full overflow-hidden border-2 border-primary';
 
   const profileImage = document.createElement('img');
-  profileImage.src = profileImageUrl;
+  profileImage.src = new URL('avatar-default.svg', scriptUrl).href;
+  profileImage.dataset.sessionAvatar = 'true';
   profileImage.alt = 'Foto de perfil del usuario';
   profileImage.className = 'w-full h-full object-cover';
   imageContainer.appendChild(profileImage);
@@ -106,5 +100,13 @@
     }
   } else if (accountLink) {
     accountLink.replaceWith(accountContainer);
+  }
+  if (accountContainer.isConnected) {
+    if (window.EspaciosAvatar) window.EspaciosAvatar.refresh();
+    else {
+      const script = document.createElement('script');
+      script.src = new URL('avatar-session.js', scriptUrl).href;
+      document.head.append(script);
+    }
   }
 })();

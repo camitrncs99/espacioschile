@@ -40,7 +40,7 @@ async function main(){
     const first=await service.save('r',client,{puntuacion:5,comentario:'Excelente'},false);
     await assert.rejects(service.save('r',client,{puntuacion:4},false),{status:409});
     await service.save('r',owner,{puntuacion:4},false);
-    assert.equal((await service.space('pub')).promedio,5);assert.equal((await service.profile('owner')).cantidad,1);
+    assert.equal((await service.space('pub')).propietario.promedio,5);assert.equal((await service.space('pub')).promedio,5);assert.equal((await service.profile('owner')).cantidad,1);
     assert.equal((await service.profile('client')).promedio,4);assert.equal((await service.space('pub')).cantidad,1);
     await assert.rejects(service.profile('admin'),{status:404});
     console.log('[OK] Reserva finalizada, participantes, puntuación, duplicados y promedios públicos');
@@ -48,7 +48,7 @@ async function main(){
     assert.equal((await service.space('pub')).promedio,3);
     await assert.rejects(service.adminList(client),{status:403});await assert.rejects(service.hide(first.id,admin,{motivo:'corto'}),{status:400});
     await service.hide(first.id,admin,{motivo:'Incumple las condiciones de uso'});
-    assert.equal((await service.space('pub')).cantidad,0);assert.equal((await service.profile('owner')).cantidad,0);
+    assert.equal((await service.space('pub')).propietario.cantidad,0);assert.equal((await service.space('pub')).cantidad,0);assert.equal((await service.profile('owner')).cantidad,0);
     assert.equal((await service.save('r',client,{puntuacion:5},true)).visible,false);
     await service.remove('r',client);assert.equal((await service.mine('r',client)).valoracion,null);
     assert.equal((await service.save('r',client,{puntuacion:5},false)).visible,false);

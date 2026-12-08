@@ -12,6 +12,7 @@ import { KycModule } from './kyc/kyc.module';
 import { SupportModule } from './support/support.module';
 import { AdminModule } from './admin/admin.module';
 import { ReviewsModule } from './reviews/reviews.module';
+import { ProfileModule } from './profile/profile.module';
 import { ALL_ENTITIES } from './database/entities';
 
 @Module({
@@ -36,6 +37,7 @@ import { ALL_ENTITIES } from './database/entities';
     KycModule,
     AdminModule,
     ReviewsModule,
+    ProfileModule,
   ],
   controllers: [AppController],
   providers: [AppService],
