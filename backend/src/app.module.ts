@@ -8,6 +8,7 @@ import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { BookingsModule } from './bookings/bookings.module';
 import { TransactionsModule } from './transactions/transactions.module';
+import { KycModule } from './kyc/kyc.module';
 import { SupportModule } from './support/support.module';
 import { ALL_ENTITIES } from './database/entities';
 
@@ -30,6 +31,7 @@ import { ALL_ENTITIES } from './database/entities';
     BookingsModule,
     TransactionsModule,
     SupportModule,
+    KycModule,
   ],
   controllers: [AppController],
   providers: [AppService],

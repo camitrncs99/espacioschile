@@ -180,7 +180,7 @@
 <!-- Aviso de activación de propietario para clientes registrados -->
 <div id="habilitar-propietario" class="hidden w-full max-w-4xl mb-md bg-surface-container-lowest border border-outline-variant rounded-xl p-md shadow-sm" role="region" aria-label="Habilitar funciones de propietario">
   <h2 class="font-title-lg text-title-lg text-primary font-bold mb-xs">Publica también como propietario</h2>
-  <p class="font-body-md text-body-md text-on-surface-variant mb-sm">Tu cuenta seguirá permitiéndote solicitar arriendos. Para publicar espacios, primero debes habilitar las funciones de propietario. La habilitación y verificación de identidad de nuevas cuentas están pendientes de integración.</p>
+  <p class="font-body-md text-body-md text-on-surface-variant mb-sm">Tu cuenta seguirá permitiéndote solicitar arriendos. Para publicar espacios, primero debes habilitar las funciones de propietario. Después de verificar tu identidad puedes habilitar el rol propietario sin perder tus funciones de cliente.</p>
   <button id="activar-propietario" type="button" class="bg-secondary text-on-secondary px-md py-sm rounded-lg font-semibold hover:opacity-90">Habilitar funciones de propietario</button>
 </div>
 <p id="publicacion-error" class="hidden w-full max-w-4xl mb-md p-sm rounded-lg bg-error-container text-on-error-container text-sm" role="alert"></p>
@@ -561,7 +561,7 @@
   }
 
   document.getElementById('activar-propietario').addEventListener('click', () => {
-    avisoPublicacion('La habilitación de nuevos propietarios todavía no está disponible. Usa una cuenta propietaria verificada para probar el flujo.');
+    location.href='../verificacion/verificacionidentidad.html?next=publicar';
   });
 
   function continuarPublicacion() {
@@ -571,7 +571,7 @@
       return;
     }
     if (sesionPublicacion.kycStatus !== 'VERIFICADO') {
-      avisoPublicacion('Debes tener la identidad verificada antes de publicar.');
+      location.href='../verificacion/verificacionidentidad.html?next=publicar';
       return;
     }
     const elegido = document.querySelector('.card-selectable.selected');
