@@ -1,4 +1,4 @@
-import { Controller, Post, Body, UseGuards, All, Req, Res } from '@nestjs/common';
+import { Controller, Get, Post, Body, UseGuards, All, Req, Res } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { TransactionsService } from './transactions.service';
 import { InitiateTransactionDto } from './dto/transaction.dto';
@@ -9,6 +9,16 @@ import { User } from '../users/entities/user.entity';
 @Controller('transactions')
 export class TransactionsController {
   constructor(private readonly transactionsService:TransactionsService) {}
+  @Get('owner')
+  @UseGuards(JwtAuthGuard)
+  listOwner(@CurrentUser() user:User){
+    return this.transactionsService.listOwnerPayments(user);
+  }
+  @Get('admin')
+  @UseGuards(JwtAuthGuard)
+  listAdmin(@CurrentUser() user:User){
+    return this.transactionsService.listAdminPayments(user);
+  }
   @Post('initiate')
   @UseGuards(JwtAuthGuard)
   async initiate(@Body() dto:InitiateTransactionDto,@CurrentUser() user:User){

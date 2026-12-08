@@ -9,10 +9,19 @@ import { HoldStatus } from '../bookings/entities/hold.entity';
 import { InitiateTransactionDto } from './dto/transaction.dto';
 import { Usuario } from '../users/entities/user.entity';
 import { RoleName } from '../users/entities/role.entity';
+import { ownerPayments, adminPayments } from './payment-reports';
 
 @Injectable()
 export class TransactionsService {
   constructor(@InjectRepository(Pago) private readonly paymentsRepository: Repository<Pago>) {}
+
+  listOwnerPayments(user: Usuario) {
+    return ownerPayments(this.paymentsRepository.manager,user);
+  }
+
+  listAdminPayments(user: Usuario) {
+    return adminPayments(this.paymentsRepository.manager,user);
+  }
 
   private gateway() {
     if (process.env.NODE_ENV==='production' || process.env.WEBPAY_INTEGRATION!=='true') {

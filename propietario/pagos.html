@@ -5,14 +5,27 @@
 <title>Pagos | EspaciosChile</title>
 <link rel="stylesheet" href="../soporte.css">
 <link rel="stylesheet" href="panel-propietario.css">
+<link rel="stylesheet" href="../movimientos-pago.css">
 </head>
 <body data-owner-section="payments" data-owner-placeholder>
 <header><a class="brand" href="../inicio.html">EspaciosChile</a><nav><a href="../publicar/publicarespacio.html">Publicar espacio</a><a href="../explorer/buscadorespacios.html">Buscar</a><a href="dashboardpropietario.html">Mi Cuenta</a><a href="../cliente/mi-actividad.html">Mi actividad</a></nav></header>
-<main>
-<h1>Pagos</h1><p>Consulta la información asociada a los pagos de tus arriendos.</p>
-<section><h2>Funcionalidad pendiente</h2><p>El pago de prueba mediante Webpay Plus ya está integrado en las reservas. El panel de liquidaciones y movimientos del propietario aún no está implementado. Puedes consultar el estado de tus solicitudes y reservas desde Mis Reservas.</p><a href="gestionreservas.html">Ir a Mis Reservas</a></section>
+<main data-payment-panel="owner">
+<h1>Pagos</h1><p>Consulta el desglose de las reservas confirmadas de tus espacios.</p>
+<p class="notice"><strong>Webpay Plus en ambiente de integración.</strong> Los importes son simulados. No representan ingresos, transferencias ni documentos tributarios reales.</p>
+<div id="payment-panel" hidden>
+<div class="payment-kpis">
+<article><p>Importe bruto</p><strong id="sum-gross">—</strong></article>
+<article><p>Comisión EspaciosChile (10 %)</p><strong id="sum-commission">—</strong></article>
+<article><p>Importe neto simulado</p><strong id="sum-net">—</strong></article>
+</div>
+<section><h2>Movimientos de mis espacios</h2><p>Totales de reservas confirmadas o finalizadas con pago aprobado.</p>
+<div class="payment-filters"><label>Buscar espacio, orden de compra o reserva<input id="payment-search" placeholder="Ej. Sala de reuniones"></label><button id="payment-refresh" type="button">Actualizar</button></div>
+<p id="payment-count"></p><div class="payment-table-wrap"><table class="payment-table"><thead><tr><th>Espacio / reserva</th><th>Confirmación</th><th>Estado</th><th>Bruto</th><th>Comisión</th><th>Neto</th><th>Detalle</th></tr></thead><tbody id="payment-rows"></tbody></table></div>
+</section></div>
+<p id="payment-message" role="status" aria-live="polite"></p>
+<dialog class="payment-dialog" id="payment-detail"><h2>Detalle de movimiento</h2><div id="payment-fields"></div><button id="payment-close" type="button">Cerrar</button></dialog>
 </main>
 <footer><a href="../terminos-y-condiciones.html">Términos y condiciones</a><a href="../politica-de-privacidad.html">Privacidad</a><a href="../contacto.html">Contacto Local</a></footer>
-<script src="panel-propietario.js"></script>
+<script src="../api.js"></script><script src="panel-propietario.js"></script><script src="../movimientos-pago.js"></script>
 </body>
 </html>
