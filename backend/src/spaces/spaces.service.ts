@@ -80,6 +80,7 @@ export class SpacesService {
       await photos.save(createSpaceDto.images.map((url, index) => photos.create({
         publicacionId: publication.id, archivoUrl: url, orden: index + 1,
       })));
+      await manager.query("INSERT INTO auditoria_acciones(actor_id,entidad,identificador_objeto,accion,detalle) VALUES ($1,'publicaciones',$2,'CREAR_PUBLICACION',$3::jsonb)",[owner.id,publication.id,JSON.stringify({estado:publication.estado})]);
       return publication.id;
     });
     return { id, estado: PublicationStatus.PENDIENTE_REVISION };
@@ -327,12 +328,17 @@ export class SpacesService {
     if (body.estado === PublicationStatus.RECHAZADA && reason.length < 10) {
       throw new BadRequestException('Indica un motivo de rechazo de al menos 10 caracteres');
     }
-    const result = await this.publicationsRepository.update(
-      { id, estado: PublicationStatus.PENDIENTE_REVISION },
-      { estado: body.estado as PublicationStatus, motivoRevision: body.estado === PublicationStatus.RECHAZADA ? reason : null, revisorId: user.id, fechaRevision: new Date() },
-    );
-    if (!result.affected) throw new ConflictException('Publicación inexistente o ya resuelta');
-    return { id, estado: body.estado };
+    return this.publicationsRepository.manager.transaction(async manager=>{
+      const result=await manager.getRepository(Publicacion).update(
+        {id,estado:PublicationStatus.PENDIENTE_REVISION},
+        {estado:body.estado as PublicationStatus,motivoRevision:body.estado===PublicationStatus.RECHAZADA?reason:null,revisorId:user.id,fechaRevision:new Date()},
+      );
+      if(!result.affected)throw new ConflictException('Publicación inexistente o ya resuelta');
+      await manager.query(`INSERT INTO auditoria_acciones(actor_id,entidad,identificador_objeto,accion,detalle)
+        VALUES ($1,'publicaciones',$2,$3,$4::jsonb)`,[user.id,id,body.estado===PublicationStatus.APROBADA?'APROBAR_PUBLICACION':'RECHAZAR_PUBLICACION',
+        JSON.stringify({estado:body.estado,motivo:body.estado===PublicationStatus.RECHAZADA?reason:null})]);
+      return {id,estado:body.estado};
+    });
   }
 
   async findOne(id: string): Promise<Publicacion> {

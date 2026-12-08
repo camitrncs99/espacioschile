@@ -26,11 +26,11 @@ export class SupportController {
     if (asunto.length < 5 || asunto.length > 120 || mensaje.length < 10 || mensaje.length > 3000) {
       throw new BadRequestException('Asunto: entre 5 y 120 caracteres; mensaje: entre 10 y 3000 caracteres');
     }
-    const [ticket] = await this.dataSource.query(
-      'INSERT INTO incidencias_soporte (usuario_id,asunto,mensaje) VALUES ($1,$2,$3) RETURNING id_incidencia AS id,numero,estado,creada_en',
-      [user.id, asunto, mensaje],
-    );
-    return ticket;
+    return this.dataSource.transaction(async manager=>{
+      const [ticket]=await manager.query('INSERT INTO incidencias_soporte (usuario_id,asunto,mensaje) VALUES ($1,$2,$3) RETURNING id_incidencia AS id,numero,estado,creada_en',[user.id,asunto,mensaje]);
+      await manager.query("INSERT INTO auditoria_acciones(actor_id,entidad,identificador_objeto,accion,detalle) VALUES ($1,'incidencias_soporte',$2,'CREAR_INCIDENCIA',$3::jsonb)",[user.id,ticket.id,JSON.stringify({estado:ticket.estado})]);
+      return ticket;
+    });
   }
 
   @Get('mine')

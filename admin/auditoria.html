@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Auditoría y Configuración | EspaciosChile</title><link rel="stylesheet" href="../soporte.css"><link rel="stylesheet" href="panel-admin.css">
+<style>
+.audit-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}.audit-filters label{margin:0}.audit-table-wrap{overflow-x:auto}.audit-table{width:100%;border-collapse:collapse;text-align:left;min-width:780px}.audit-table td,.audit-table th{padding:12px;border-bottom:1px solid #c3c6d1}.audit-table th{background:#e5eeff;font-size:14px}.audit-table small{display:block;overflow-wrap:anywhere}.audit-table td{vertical-align:top}.audit-detail{background:#f5f7fc;padding:16px;border-radius:8px;overflow-wrap:anywhere}.audit-detail dl,.config-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}.audit-detail dt,.config-grid dt{font-weight:650}.audit-detail dd,.config-grid dd{margin:0;overflow-wrap:anywhere}.pager{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;margin:14px 0}
+</style></head>
+<body data-admin-section="audit">
+<main>
+<div class="row"><div><h1>Auditoría y Configuración</h1><p>Consulta la trazabilidad, operaciones y parámetros de EspaciosChile.</p></div><button type="button" id="refresh-all">Actualizar todo</button></div>
+<p class="notice">Entorno académico. La bitácora es de solo lectura y muestra las acciones efectivamente registradas en PostgreSQL. No se exponen tokens, contraseñas ni evidencia de identidad.</p>
+<section>
+<h2>Bitácora de auditoría</h2>
+<form id="audit-form" class="audit-filters">
+<label>Buscar por actor, ID o acción<input id="audit-q" type="search" maxlength="150"></label>
+<label>Entidad<select id="audit-entity"><option value="">Todas</option></select></label>
+<label>Acción<select id="audit-action"><option value="">Todas</option></select></label>
+<label>Desde<input type="date" id="audit-from"></label><label>Hasta<input type="date" id="audit-to"></label>
+<button type="submit" class="primary">Consultar</button>
+</form>
+<p id="audit-message" role="status" aria-live="polite"></p>
+<div class="audit-table-wrap"><table class="audit-table"><thead><tr><th>Fecha y hora</th><th>Responsable</th><th>Acción</th><th>Entidad / objeto</th><th>Detalle</th></tr></thead><tbody id="audit-rows"></tbody></table></div>
+<div class="pager"><button id="audit-prev" type="button">Anterior</button><span id="audit-page"></span><button id="audit-next" type="button">Siguiente</button></div>
+<div id="audit-detail" class="audit-detail" hidden></div>
+</section>
+<section>
+<h2>Consulta operativa</h2><p>Consulta las solicitudes y reservas registradas, sin modificar sus estados.</p>
+<form id="operations-form" class="audit-filters">
+<label>Tipo<select id="operations-type"><option value="solicitudes">Solicitudes de arriendo</option><option value="reservas">Reservas</option></select></label>
+<label>Buscar por espacio, usuario o ID<input id="operations-q" type="search" maxlength="150"></label>
+<label>Estado<select id="operations-state"><option value="">Todos</option></select></label>
+<button type="submit" class="primary">Consultar</button>
+</form>
+<p id="operations-message" role="status" aria-live="polite"></p>
+<div class="audit-table-wrap"><table class="audit-table"><thead><tr><th>Espacio / ID</th><th>Cliente</th><th>Propietario</th><th>Período</th><th>Total CLP</th><th>Estado</th><th>Detalle</th></tr></thead><tbody id="operations-rows"></tbody></table></div>
+<div class="pager"><button id="operations-prev" type="button">Anterior</button><span id="operations-page"></span><button id="operations-next" type="button">Siguiente</button></div>
+<div id="operations-detail" class="audit-detail" hidden></div>
+</section>
+<section>
+<h2>Configuración del MVP</h2><p>Parámetros efectivos y reglas del entorno de pruebas. No se modifican desde la interfaz administrativa.</p>
+<p id="config-message" role="status" aria-live="polite"></p><dl id="config-data" class="config-grid"></dl>
+</section>
+</main>
+<footer><a href="../politica-de-privacidad.html">Privacidad</a></footer>
+<script src="../api.js"></script><script src="panel-admin.js"></script><script src="auditoria.js"></script>
+</body></html>

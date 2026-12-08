@@ -5,6 +5,7 @@ import { randomBytes } from 'crypto';
 import { Environment, IntegrationApiKeys, IntegrationCommerceCodes, Options, WebpayPlus } from 'transbank-sdk';
 import { Pago, PaymentStatus } from './entities/transaction.entity';
 import { SolicitudArriendo, BookingRequestStatus } from '../bookings/entities/booking.entity';
+import { rejectConflictingPending } from '../bookings/booking-lifecycle';
 import { HoldStatus } from '../bookings/entities/hold.entity';
 import { InitiateTransactionDto } from './dto/transaction.dto';
 import { Usuario } from '../users/entities/user.entity';
@@ -85,9 +86,10 @@ export class TransactionsService {
       if(!response.token||new URL(response.url).origin!=='https://webpay3gint.transbank.cl'){
         throw new BadRequestException('Respuesta de Webpay de integración inesperada');
       }
-      await payments.save(payments.create({
+      const initiated=await payments.save(payments.create({
         solicitudId:request.id,ordenCompra:order,tokenWebpay:response.token,monto:amount,estado:PaymentStatus.PENDIENTE,
       }));
+      await manager.query("INSERT INTO auditoria_acciones(actor_id,entidad,identificador_objeto,accion,detalle) VALUES ($1,'pagos',$2,'INICIAR_PAGO_INTEGRACION',$3::jsonb)",[client.id,initiated.id,JSON.stringify({estado:initiated.estado,solicitudId:request.id,ambiente:'integracion'})]);
       return {token:response.token,url:response.url,monto:amount};
     });
   }
@@ -124,6 +126,7 @@ export class TransactionsService {
     if(!authorized){
       if(!['FAILED','REVERSED','NULLIFIED','PARTIALLY_NULLIFIED'].includes(response.status))return 'error';
       pago.estado=PaymentStatus.RECHAZADO;pago.fechaResultado=new Date();await payments.save(pago);
+      await manager.query("INSERT INTO auditoria_acciones(actor_id,entidad,identificador_objeto,accion,detalle) VALUES ($1,'pagos',$2,'RECHAZAR_PAGO_INTEGRACION',$3::jsonb)",[request.clienteId,pago.id,JSON.stringify({estado:pago.estado,solicitudId:request.id,ambiente:'integracion'})]);
       return 'rechazado';
     }
     const matches=response.buy_order===pago.ordenCompra&&response.session_id===request.id&&
@@ -138,6 +141,7 @@ export class TransactionsService {
     pago.fechaResultado=new Date();
     if(!matches||!this.validHold(request)||request.reserva||conflicts.length){
       pago.estado=PaymentStatus.REVISION_ADMIN;await payments.save(pago);
+      await manager.query("INSERT INTO auditoria_acciones(actor_id,entidad,identificador_objeto,accion,detalle) VALUES ($1,'pagos',$2,'REVISAR_PAGO_INTEGRACION',$3::jsonb)",[request.clienteId,pago.id,JSON.stringify({estado:pago.estado,solicitudId:request.id,ambiente:'integracion'})]);
       return 'revision';
     }
     const totalCents=Math.round(Number(pago.monto)*100), commissionCents=Math.floor((totalCents+5)/10);
@@ -153,6 +157,7 @@ export class TransactionsService {
     await manager.query('INSERT INTO comprobantes (reserva_id,pago_id,folio,leyenda_prueba) VALUES ($1,$2,$3,$4)',
       [reserva.id_reserva,pago.id,'WP-'+randomBytes(16).toString('hex'),'WEBPAY AMBIENTE DE INTEGRACIÓN — SIN VALIDEZ TRIBUTARIA — SIN COBRO REAL']);
     await manager.query("UPDATE retenciones SET estado='CONVERTIDA_RESERVA' WHERE id_retencion=$1",[request.retencion.id]);
+    await rejectConflictingPending(manager,space.id);
     await manager.query("INSERT INTO auditoria_acciones (actor_id,entidad,identificador_objeto,accion,detalle) VALUES ($1,'reservas',$2,'CONFIRMAR_RESERVA_WEBPAY_INTEGRACION',$3::jsonb)",
       [request.clienteId,reserva.id_reserva,JSON.stringify({pagoId:pago.id,ambiente:'integracion'})]);
     return 'aprobado';

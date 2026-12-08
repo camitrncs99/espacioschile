@@ -188,7 +188,9 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
       estado: BookingRequestStatus.PENDIENTE_APROBACION,
     });
 
-    return await requests.save(request);
+    const saved=await requests.save(request);
+    await manager.query("INSERT INTO auditoria_acciones(actor_id,entidad,identificador_objeto,accion,detalle) VALUES ($1,'solicitudes_arriendo',$2,'CREAR_SOLICITUD',$3::jsonb)",[client.id,saved.id,JSON.stringify({estado:saved.estado,publicacionId:publicacion.id})]);
+    return saved;
     });
   }
 
@@ -359,6 +361,7 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
       request.fechaDecision=new Date();
       request.motivoRechazo=updateDto.status===BookingRequestStatus.RECHAZADA?reason:null;
       await requests.save(request);
+      await manager.query("INSERT INTO auditoria_acciones(actor_id,entidad,identificador_objeto,accion,detalle) VALUES ($1,'solicitudes_arriendo',$2,$3,$4::jsonb)",[owner.id,id,updateDto.status===BookingRequestStatus.APROBADA?'APROBAR_SOLICITUD':'RECHAZAR_SOLICITUD',JSON.stringify({estado:request.estado,motivo:request.motivoRechazo})]);
       return {id:request.id,estado:request.estado};
     });
   }
