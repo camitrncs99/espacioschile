@@ -157,9 +157,6 @@
 <div class="relative group">
 <select id="filter-type" class="appearance-none bg-surface-container-lowest border border-outline-variant rounded-lg pl-sm pr-lg py-xs font-label-md text-label-md text-on-surface focus:border-primary focus:outline-none cursor-pointer">
 <option value="">Tipo de espacio</option>
-<option value="bodega">Bodega</option>
-<option value="oficina">Oficina</option>
-<option value="comercial">Local Comercial</option><option value="sala">Sala de reuniones</option><option value="estudio">Estudio</option><option value="terraza">Terraza</option>
 </select>
 <span class="material-symbols-outlined absolute right-sm top-1/2 -translate-y-1/2 pointer-events-none text-outline text-sm" data-icon="expand_more">expand_more</span>
 </div>
@@ -167,12 +164,13 @@
 <div class="relative group">
 <select id="filter-commune" class="appearance-none bg-surface-container-lowest border border-outline-variant rounded-lg pl-sm pr-lg py-xs font-label-md text-label-md text-on-surface focus:border-primary focus:outline-none cursor-pointer">
 <option value="">Comuna</option>
-<option value="providencia">Providencia</option>
-<option value="las_condes">Las Condes</option>
-<option value="santiago_centro">Santiago Centro</option>
-<option value="quinta_normal">Quinta Normal</option>
 </select>
 <span class="material-symbols-outlined absolute right-sm top-1/2 -translate-y-1/2 pointer-events-none text-outline text-sm" data-icon="expand_more">expand_more</span>
+</div>
+<div>
+<select id="filter-mode" class="bg-surface-container-lowest border border-outline-variant rounded-lg px-sm py-xs text-on-surface">
+<option value="">Modalidad</option><option value="HORA">Por hora</option><option value="DIA">Por día</option><option value="SEMANA">Por semana</option><option value="MES">Por mes</option>
+</select>
 </div>
 <!-- Precio -->
 <button id="filter-price-btn" type="button" class="bg-surface-container-lowest border border-outline-variant rounded-lg px-sm py-xs font-label-md text-label-md text-on-surface hover:bg-surface-container transition-colors flex items-center gap-base">
@@ -199,9 +197,9 @@
         <h2 class="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface">Resultados de búsqueda</h2>
     </div>
     
-    <div id="demo-notice" class="rounded-lg border border-outline-variant bg-surface-container-low p-3 text-sm text-on-surface-variant" role="status">Vista de demostración: los espacios mostrados son ejemplos visuales, no publicaciones disponibles para arrendar.</div>
+    <div id="demo-notice" class="rounded-lg border border-outline-variant bg-surface-container-low p-3 text-sm text-on-surface-variant" role="status">Cargando publicaciones aprobadas…</div>
     <p id="results-count" class="text-sm text-on-surface-variant" aria-live="polite"></p>
-    <!-- Contenedor de tarjetas: frontend demostrativo, con opción de conectar backend -->
+    <!-- Publicaciones aprobadas consultadas desde el servidor -->
     <div id="grid-espacios" class="col-span-1 md:col-span-4 grid grid-cols-1 md:grid-cols-4 gap-md">
         <!-- Las tarjetas se cargarán aquí dinámicamente -->
     </div>
@@ -233,28 +231,22 @@
 </main>
 
 
+<script src="../api.js"></script>
+<script src="catalog-api.js"></script>
 <script>
 (() => {
   'use strict';
-  // Prototipo frontend. Para probar datos REALES del backend, abrir ?fuente=backend.
-  const DEMO_SPACES = [
-    { id: 'demo-1', title: 'Sala de Reuniones Apoquindo', commune: 'Las Condes', region: 'Región Metropolitana', category: 'Sala de reuniones', pricePerDay: 45000, pricingMode: 'DIA', surfaceM2: 30 },
-    { id: 'demo-2', title: 'Bodega Industrial San Bernardo', commune: 'San Bernardo', region: 'Región Metropolitana', category: 'Bodega', pricePerMonth: 450000, pricingMode: 'MES', surfaceM2: 120 },
-    { id: 'demo-3', title: 'Depto. Estudio Providencia', commune: 'Providencia', region: 'Región Metropolitana', category: 'Estudio', pricePerDay: 120000, pricingMode: 'DIA', surfaceM2: 45 },
-    { id: 'demo-4', title: 'Estudio Fotográfico Centro', commune: 'Santiago Centro', region: 'Región Metropolitana', category: 'Estudio', pricePerHour: 35000, pricingMode: 'HORA', surfaceM2: 55 }
-  ];
   const $ = id => document.getElementById(id);
   const grid = $('grid-espacios');
   const params = new URLSearchParams(location.search);
-  const backendMode = params.get('fuente') === 'backend';
-  const STORAGE_KEY = 'espaciosChilePublicacionesPendientes';
-  const coverUrls = [];
   let spaces = [];
-  let approvedCount = 0;
+  let loading = true;
+  let loadError = '';
+  let groupFilter = ['abiertos','cerrados'].includes(params.get('cat')) ? params.get('cat') : '';
   let shown = 4;
   let session = null;
   try { session = JSON.parse(localStorage.getItem('espacioschile_user') || 'null'); } catch (_) {}
-  if (!session?.isLoggedIn) session = null;
+  if (!session?.isLoggedIn || !session.accessToken) session = null;
 
   const accountUrl = !session ? '../auth/login.html'
     : String(session.rol || '').toUpperCase() === 'ADMIN' ? '../admin/moderaciondeespacios.html'
@@ -272,87 +264,17 @@
   });
 
   function priceOf(s) { return Number(s.pricePerDay || s.pricePerHour || s.pricePerMonth || s.price || 0); }
-  function submitted() {
-    try {
-      const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-      return Array.isArray(list) ? list.filter(x => x && x.estado === 'APROBADA' && x.id && x.titulo) : [];
-    } catch (_) { return []; }
-  }
-  function openPhotoDb() {
-    return new Promise((resolve, reject) => {
-      if (!window.indexedDB) { reject(new Error('IndexedDB no disponible')); return; }
-      const req = indexedDB.open('EspaciosChileFotosBorrador', 2);
-      req.onupgradeneeded = () => {
-        if (!req.result.objectStoreNames.contains('borradores')) req.result.createObjectStore('borradores');
-        if (!req.result.objectStoreNames.contains('envios')) req.result.createObjectStore('envios');
-      };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-  }
-  function photoFiles(db, id) {
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction('envios', 'readonly');
-      const request = tx.objectStore('envios').get(id);
-      request.onsuccess = () => resolve(Array.isArray(request.result) ? request.result : []);
-      request.onerror = () => reject(request.error);
-    });
-  }
-  function mapApproved(item) {
-    const mode = String(item.modalidad || '').toLowerCase();
-    const modeKey = ({hora:'HORA',dia:'DIA',mes:'MES',todas:'FLEXIBLE'})[mode] || 'FLEXIBLE';
-    return {
-      id: String(item.id), title: String(item.titulo), description: String(item.descripcion || ''),
-      commune: item.comuna || '', region: item.region || '', category: item.categoria || 'Espacio',
-      pricingMode: modeKey, price: Number(item.precio) || 0,
-      surfaceM2: Number(item.superficie) || 0, images: [],
-      isApprovedLocal: true, grupo: item.grupo || ''
-    };
-  }
-  async function loadLocalApproved() {
-    const records = submitted();
-    approvedCount = records.length;
-    const mapped = records.map(mapApproved);
-    if (!mapped.length) return mapped;
-    try {
-      const db = await openPhotoDb();
-      await Promise.all(mapped.map(async (space) => {
-        try {
-          const files = await photoFiles(db, space.id);
-          const first = files.find(f => f instanceof Blob);
-          if (first) {
-            const url = URL.createObjectURL(first);
-            coverUrls.push(url);
-            space.images = [{isCover:true,imageUrl:url}];
-          }
-        } catch(e) { console.warn('Foto de portada no disponible:', space.id, e); }
-      }));
-      db.close();
-    } catch(e) { console.warn('Fotografías locales no disponibles', e); }
-    return mapped;
-  }
-  window.addEventListener('pagehide', () => coverUrls.forEach(url => URL.revokeObjectURL(url)));
   function norm(v) { return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
   function safe(text) { return String(text ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
-  function groupOf(s) {
-    const c = norm(s.category);
-    if (/bodega|almacen/.test(c)) return 'bodega';
-    if (/oficina|cowork/.test(c)) return 'oficina';
-    if (/comercial|local/.test(c)) return 'comercial';
-    if (/reunion|sala/.test(c)) return 'sala';
-    if (/estudio|foto|stream/.test(c)) return 'estudio';
-    if (/terraza|rooftop|azotea/.test(c)) return 'terraza';
-    return c;
-  }
   function card(s) {
     const p = priceOf(s);
-    const mode = ({DIA:'día', HORA:'hora', MES:'mes'})[String(s.pricingMode || '').toUpperCase()] || String(s.pricingMode || 'período').toLowerCase();
+    const mode = ({DIA:'día', HORA:'hora', MES:'mes', SEMANA:'semana'})[String(s.pricingMode || '').toUpperCase()] || String(s.pricingMode || 'período').toLowerCase();
     const image = s.images?.find(im => im.isCover)?.imageUrl;
-    const visual = image && (/^https?:\/\//i.test(image) || /^blob:/i.test(image))
+    const visual = SpaceCatalog.safeImage(image)
       ? `<img src="${safe(image)}" alt="Fotografía de ${safe(s.title)}" class="w-full h-full object-cover" loading="lazy">`
       : '<div class="h-full bg-surface-container-highest flex items-center justify-center"><span class="material-symbols-outlined text-primary text-5xl">domain</span></div>';
     const details = s.id != null
-      ? `detalleespacio.html?id=${encodeURIComponent(String(s.id))}${backendMode ? '&fuente=backend' : ''}` : null;
+      ? `detalleespacio.html?id=${encodeURIComponent(String(s.id))}` : null;
     return `<article class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden hover:shadow-lg transition-shadow flex flex-col group">
       <div class="h-48 relative">${visual}</div>
       <div class="p-md flex flex-col flex-grow justify-between">
@@ -361,12 +283,13 @@
         <p class="font-body-sm text-on-surface-variant mb-sm"><span class="material-symbols-outlined text-sm align-middle">location_on</span> ${safe(s.commune)}, ${safe(s.region)}</p>
         <span class="bg-surface-container px-xs py-base rounded text-xs">${safe(s.category)}</span></div>
         <div class="mt-sm pt-sm border-t border-outline-variant/50"><p class="font-bold text-primary">$${new Intl.NumberFormat('es-CL').format(p)} <span class="font-normal text-sm text-on-surface-variant">/ ${safe(mode)}</span></p><p class="text-sm text-on-surface-variant">${safe(s.surfaceM2)} m²</p>
-        ${details ? `<a class="inline-block mt-3 text-primary font-semibold underline" href="${details}">Ver detalles${s.isApprovedLocal || backendMode ? '' : ' (demo)'}</a>` : '<span class="inline-block mt-3 text-xs text-on-surface-variant">Sin detalle disponible</span>'}</div>
+        ${details ? `<a class="inline-block mt-3 text-primary font-semibold underline" href="${details}">Ver detalles</a>` : '<span class="inline-block mt-3 text-xs text-on-surface-variant">Sin detalle disponible</span>'}</div>
       </div></article>`;
   }
   function render() {
     const q = norm($('search-keyword').value);
     const type = $('filter-type').value;
+    const pricingMode = $('filter-mode').value;
     const commune = $('filter-commune').value;
     const minP = $('min-price').value === '' ? null : Number($('min-price').value);
     const maxP = $('max-price').value === '' ? null : Number($('max-price').value);
@@ -375,7 +298,9 @@
     const found = spaces.filter(s => {
       const haystack = norm([s.title, s.commune, s.region, s.category].join(' '));
       if (q && !haystack.includes(q)) return false;
-      if (type && groupOf(s) !== type) return false;
+      if (groupFilter && !norm(s.group).includes(groupFilter)) return false;
+      if (type && s.typeId !== type) return false;
+      if (pricingMode && s.pricingMode !== pricingMode) return false;
       if (commune && norm(s.commune).replace(/\s+/g, '_') !== commune) return false;
       if (minP != null && priceOf(s) < minP) return false;
       if (maxP != null && priceOf(s) > maxP) return false;
@@ -383,20 +308,29 @@
       if (maxA != null && Number(s.surfaceM2) > maxA) return false;
       return true;
     });
-    $('results-count').textContent = `${found.length} resultado(s)${backendMode ? ' del backend' : ` (${approvedCount} publicación(es) aprobada(s) en este navegador)`}`;
-    grid.innerHTML = found.length ? found.slice(0, shown).map(card).join('')
+    $('results-count').textContent = loading ? 'Cargando…' : loadError ? '' : `${found.length} resultado(s)`;
+    grid.innerHTML = loading ? '<p class="col-span-full">Cargando espacios…</p>' : loadError ? '<p class="col-span-full text-red-700">No se pudieron cargar las publicaciones.</p>' : found.length ? found.slice(0, shown).map(card).join('')
       : '<p class="col-span-full text-center text-on-surface-variant py-lg">No se encontraron espacios con estos filtros.</p>';
     $('load-more').classList.toggle('hidden', found.length <= shown);
   }
-  ['search-keyword','filter-type','filter-commune','min-price','max-price','min-area','max-area'].forEach(id => {
+  ['search-keyword','filter-type','filter-mode','filter-commune','min-price','max-price','min-area','max-area'].forEach(id => {
     $(id).addEventListener('input', () => { shown = 4; render(); });
   });
   ['filter-price-btn','filter-area-btn'].forEach(id => $(id).addEventListener('click', () => $('advanced-filters').classList.toggle('hidden')));
   $('clear-filters').addEventListener('click', () => {
-    ['search-keyword','filter-type','filter-commune','min-price','max-price','min-area','max-area'].forEach(id => $(id).value = '');
+    ['search-keyword','filter-type','filter-mode','filter-commune','min-price','max-price','min-area','max-area'].forEach(id => $(id).value = '');
+    groupFilter = ''; $('demo-notice').textContent = 'Publicaciones aprobadas por administración.';
     shown = 4; render();
   });
   $('load-more').addEventListener('click', () => { shown += 4; render(); });
+  grid.addEventListener('error', event => {
+    if(event.target.tagName==='IMG'){
+      const fallback=document.createElement('div');
+      fallback.className='h-full bg-surface-container-highest flex items-center justify-center text-on-surface-variant';
+      fallback.textContent='Sin fotografía disponible';
+      event.target.replaceWith(fallback);
+    }
+  },true);
   grid.addEventListener('click', event => {
     const btn = event.target.closest('[data-favorite]');
     if (!btn) return;
@@ -411,40 +345,29 @@
     btn.querySelector('span').textContent = favorites.includes(id) ? 'favorite' : 'favorite_border';
   });
 
-  if (params.get('cat')) {
-    // La categoría abierto/cerrado todavía no existe como atributo universal en spaces.
-    // No se aplica un filtro ficticio; la clasificación se integrará con el catálogo.
-    $('demo-notice').textContent += ' La clasificación abierto/cerrado está pendiente de conectar con el catálogo.';
-  }
-  // Sin ?fuente=backend combinamos fichas de muestra y anuncios aprobados localmente.
-  // Solo los aprobados se incorporan desde la cola; pendientes y rechazados quedan fuera.
-  if (backendMode) {
-    $('demo-notice').textContent = 'Modo backend: mostrando únicamente espacios recibidos desde el servidor.';
-    fetch('http://localhost:3000/spaces').then(r => { if (!r.ok) throw new Error('No disponible'); return r.json(); })
-      .then(data => { spaces = Array.isArray(data) ? data : []; render(); })
-      .catch(() => { $('demo-notice').textContent = 'No se pudo conectar con el backend.'; spaces = []; render(); });
-  } else {
-    async function refreshCatalog() {
-      spaces = [...(await loadLocalApproved()), ...DEMO_SPACES];
-      $('demo-notice').textContent = approvedCount
-        ? `${approvedCount} publicación(es) aprobada(s) por administración en este navegador. Las otras cuatro fichas son ejemplos visuales, no disponibles para arriendo.`
-        : 'Vista de demostración: las cuatro fichas de ejemplo no están disponibles para arrendar. Las publicaciones aprobadas por administración aparecerán aquí.';
-      // Completar los filtros con comunas/categorías efectivamente encontradas.
+  async function refreshCatalog() {
+    try {
+      const [data,catalog] = await Promise.all([
+        EspaciosAPI.request('/spaces'), EspaciosAPI.request('/spaces/catalog')
+      ]);
+      spaces = data.map(SpaceCatalog.normalize);
+      const typeSelect = $('filter-type');
+      typeSelect.replaceChildren(new Option('Tipo de espacio',''));
+      for (const t of catalog.types) typeSelect.add(new Option(t.nombre,t.id));
       const communeSelect = $('filter-commune');
-      for (const s of spaces) {
-        const value = norm(s.commune).replace(/\s+/g, '_');
-        if (value && !Array.from(communeSelect.options).some(o => o.value === value)) {
-          const option = document.createElement('option'); option.value = value; option.textContent = s.commune;
-          communeSelect.append(option);
-        }
+      communeSelect.replaceChildren(new Option('Comuna',''));
+      for (const commune of [...new Set(spaces.map(s=>s.commune).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'))) {
+        communeSelect.add(new Option(commune,norm(commune).replace(/\s+/g,'_')));
       }
-      // Admite búsqueda directa desde la barra de la ficha de detalle.
-      if (params.get('q') && !$('search-keyword').value) $('search-keyword').value = params.get('q');
-      render();
-    }
-    refreshCatalog();
-    window.addEventListener('storage', event => { if (event.key === STORAGE_KEY) { coverUrls.splice(0).forEach(url => URL.revokeObjectURL(url)); refreshCatalog(); } });
+      if (params.get('q')) $('search-keyword').value = params.get('q');
+      $('demo-notice').textContent = 'Publicaciones aprobadas por administración.'+(groupFilter ? ' Mostrando espacios '+groupFilter+'.' : '');
+    } catch(error) {
+      loadError = error.message;
+      $('demo-notice').textContent = 'No se pudo consultar el catálogo: '+loadError;
+    } finally { loading = false; render(); }
   }
+  render();
+  refreshCatalog();
 })();
 </script>
 </body></html>
