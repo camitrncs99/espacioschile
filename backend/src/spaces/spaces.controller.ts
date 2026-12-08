@@ -2,6 +2,7 @@ import { Controller, Get, Post, Put, Patch, Delete, Body, Param, Query, UseGuard
 import { SpacesService } from './spaces.service';
 import { SearchSpacesDto } from './dto/search-spaces.dto';
 import { CreateSpaceDto } from './dto/create-space.dto';
+import { EditSpaceDto } from './dto/edit-space.dto';
 import { JwtAuthGuard, AllowSuspended } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { User } from '../users/entities/user.entity';
@@ -46,10 +47,22 @@ export class SpacesController {
   @UseGuards(JwtAuthGuard)
   async moderate(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: { estado: string; motivo?: string },
+    @Body() body: { estado: string; motivo?: string; version?: string },
     @CurrentUser() user: User,
   ) {
     return this.spacesService.moderate(id, body, user);
+  }
+
+  @Get(':id/edit')
+  @UseGuards(JwtAuthGuard)
+  editDetails(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: User) {
+    return this.spacesService.editDetails(id, user);
+  }
+
+  @Put(':id/edit')
+  @UseGuards(JwtAuthGuard)
+  editPublication(@Param('id', ParseUUIDPipe) id: string, @Body() body: EditSpaceDto, @CurrentUser() user: User) {
+    return this.spacesService.editPublication(id, body, user);
   }
 
   @Get(':id/availability')

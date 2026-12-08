@@ -12,6 +12,7 @@ import { TipoEspacio } from './entities/space-type.entity';
 import { Amenidad } from './entities/amenity.entity';
 import { SearchSpacesDto } from './dto/search-spaces.dto';
 import { CreateSpaceDto } from './dto/create-space.dto';
+import { EditSpaceDto } from './dto/edit-space.dto';
 import { Usuario, KycStatus } from '../users/entities/user.entity';
 import { RoleName } from '../users/entities/role.entity';
 
@@ -193,6 +194,7 @@ export class SpacesService {
       modalidad: p.modalidad.toLowerCase(),
       precio: Number(p.precioUnitario),
       fechaEnvio: p.fechaPublicacion,
+      version: this.publicationVersion(p),
       fechaRevision: p.fechaRevision,
       motivoRechazo: p.motivoRevision,
       condiciones: p.condiciones,
@@ -300,6 +302,131 @@ export class SpacesService {
     });
   }
 
+  private publicationVersion(p: Publicacion): string {
+    return new Date(p.fechaPublicacion).toISOString() + ':' + p.estado;
+  }
+
+  private async hasPublicationHistory(manager: EntityManager, id: string): Promise<boolean> {
+    const [row] = await manager.query(
+      'SELECT EXISTS (SELECT 1 FROM solicitudes_arriendo WHERE publicacion_id=$1) AS locked', [id],
+    );
+    return row.locked === true;
+  }
+
+  async editDetails(id: string, user: Usuario) {
+    this.requireRole(user, RoleName.PROPIETARIO);
+    if (user.estadoVerificacion !== KycStatus.VERIFICADO) throw new ForbiddenException('Debes verificar tu identidad para editar');
+    const p = await this.findOne(id);
+    if (p.espacio.propietarioId !== user.id) throw new NotFoundException('No se encontró una publicación propia');
+    if (p.estado === PublicationStatus.INACTIVA) throw new ForbiddenException('La publicación está inactiva; contacta a administración');
+    const e = p.espacio;
+    return {
+      id: p.id, version: this.publicationVersion(p), estado: p.estado,
+      locked: await this.hasPublicationHistory(this.spacesRepository.manager, id),
+      title: p.titulo, description: p.descripcion, tipoId: e.tipoId,
+      region: e.region, commune: e.comuna, addressStreet: e.direccionPrivada,
+      lng: e.ubicacion.coordinates[0], lat: e.ubicacion.coordinates[1],
+      surfaceM2: e.superficieM2 == null ? null : Number(e.superficieM2),
+      capacityPeople: e.capacidad, pricingMode: p.modalidad, unitPrice: Number(p.precioUnitario),
+      condiciones: p.condiciones || '',
+      amenityIds: (e.espacioAmenidades || []).map(a => a.amenidadId),
+      images: [...(p.fotografias || [])].sort((a,b) => a.orden-b.orden).map(a => a.archivoUrl),
+    };
+  }
+
+  async editPublication(id: string, dto: EditSpaceDto, owner: Usuario) {
+    this.requireRole(owner, RoleName.PROPIETARIO);
+    const title = dto.title?.trim();
+    const description = dto.description?.trim();
+    const commune = dto.commune?.trim();
+    const region = dto.region?.trim();
+    const address = dto.addressStreet?.trim();
+    if (!title || !description || !commune || !region || !address ||
+        commune.length > 80 || region.length > 80 || description.length > 20000 || address.length > 1000 ||
+        (dto.condiciones || '').length > 20000 ||
+        !Number.isFinite(dto.unitPrice) || dto.unitPrice <= 0 || dto.unitPrice > 9999999999.99 ||
+        (dto.surfaceM2 != null && (!Number.isFinite(dto.surfaceM2) || dto.surfaceM2 <= 0 || dto.surfaceM2 > 99999999.99)) ||
+        (dto.capacityPeople != null && (!Number.isInteger(dto.capacityPeople) || dto.capacityPeople <= 0 || dto.capacityPeople > 2147483647))) {
+      throw new BadRequestException('Revisa los datos de la publicación');
+    }
+    if (!Array.isArray(dto.images) || dto.images.length < 1 || dto.images.length > 5) {
+      throw new BadRequestException('Debes mantener entre 1 y 5 fotografías');
+    }
+    return this.spacesRepository.manager.transaction(async manager => {
+      const [account] = await manager.query('SELECT estado_cuenta,estado_verificacion FROM usuarios WHERE id_usuario=$1 FOR UPDATE',[owner.id]);
+      if (account?.estado_cuenta !== 'ACTIVA' || account?.estado_verificacion !== 'VERIFICADO') {
+        throw new ForbiddenException('Cuenta no habilitada para editar publicaciones');
+      }
+      const spaceId = await this.ownedSpace(manager,id,owner,true);
+      await manager.query('SELECT id_publicacion FROM publicaciones WHERE id_publicacion=$1 FOR UPDATE',[id]);
+      const publications = manager.getRepository(Publicacion);
+      const p = await publications.findOne({where:{id},relations:['espacio','espacio.espacioAmenidades','fotografias']});
+      if (!p) throw new NotFoundException('Publicación inexistente');
+      if (p.estado === PublicationStatus.INACTIVA) throw new ForbiddenException('La publicación está inactiva');
+      if (dto.version !== this.publicationVersion(p)) throw new ConflictException('La publicación cambió. Recarga antes de editar.');
+      const e = p.espacio;
+      const previous = [...(p.fotografias || [])].sort((a,b)=>a.orden-b.orden).map(a=>a.archivoUrl);
+      for (const image of dto.images) {
+        if (typeof image !== 'string' || image.length > 2000000) throw new BadRequestException('Fotografía no válida o demasiado grande');
+        if (previous.includes(image)) continue; // Permite conservar fotos antiguas; no aceptar nuevas URL externas.
+        if (!/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(image)) {
+          throw new BadRequestException('Las nuevas fotografías deben ser JPEG comprimidos');
+        }
+        const bytes = Buffer.from(image.slice('data:image/jpeg;base64,'.length),'base64');
+        if (bytes.length < 4 || bytes[bytes.length-2] !== 0xff || bytes[bytes.length-1] !== 0xd9) {
+          throw new BadRequestException('Fotografía JPEG incompleta');
+        }
+      }
+      const amenityIds = [...new Set(dto.amenityIds || [])].sort();
+      const existingAmenities = (e.espacioAmenidades || []).map(a => a.amenidadId).sort();
+      const same = (a: unknown,b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+      const conditions = dto.condiciones || '';
+      const coordinates = e.ubicacion.coordinates;
+      const contractualChange = e.tipoId !== dto.tipoId || e.region !== region ||
+        e.comuna !== commune || e.direccionPrivada !== address ||
+        coordinates[0] !== dto.lng || coordinates[1] !== dto.lat ||
+        (e.superficieM2 == null ? null : Number(e.superficieM2)) !== (dto.surfaceM2 ?? null) ||
+        (e.capacidad ?? null) !== (dto.capacityPeople ?? null) ||
+        p.modalidad !== dto.pricingMode || Number(p.precioUnitario) !== dto.unitPrice ||
+        (p.condiciones || '') !== conditions || !same(existingAmenities,amenityIds);
+      if (contractualChange && await this.hasPublicationHistory(manager,id)) {
+        throw new ConflictException('El espacio tiene solicitudes registradas. Solo se pueden editar título, descripción y fotografías para conservar los compromisos.');
+      }
+      if (!contractualChange && title === p.titulo && description === p.descripcion && same(previous,dto.images)) {
+        return {id,estado:p.estado,changed:false};
+      }
+      if (contractualChange) {
+        if (!(await manager.getRepository(TipoEspacio).findOneBy({id:dto.tipoId}))) throw new BadRequestException('Tipo de espacio inexistente');
+        for (const amenidadId of amenityIds) {
+          if (!(await manager.getRepository(Amenidad).findOneBy({id:amenidadId}))) throw new BadRequestException('Amenidad inexistente');
+        }
+        await manager.getRepository(Espacio).update(spaceId,{
+          tipoId:dto.tipoId,region,comuna:commune,direccionPrivada:address,
+          ubicacion:{type:'Point',coordinates:[dto.lng,dto.lat]},
+          superficieM2:dto.surfaceM2 ?? null,capacidad:dto.capacityPeople ?? null,
+        });
+        if (!same(existingAmenities,amenityIds)) {
+          await manager.getRepository(EspacioAmenidad).delete({espacioId:spaceId});
+          if (amenityIds.length) await manager.getRepository(EspacioAmenidad).insert(amenityIds.map(amenidadId=>({espacioId:spaceId,amenidadId})));
+        }
+      }
+      if (!same(previous,dto.images)) {
+        await manager.getRepository(Fotografia).delete({publicacionId:id});
+        await manager.getRepository(Fotografia).insert(dto.images.map((archivoUrl,index)=>({publicacionId:id,archivoUrl,orden:index+1})));
+      }
+      await publications.update(id,{
+        titulo:title,descripcion:description,modalidad:dto.pricingMode,precioUnitario:dto.unitPrice,
+        condiciones:conditions || null,estado:PublicationStatus.PENDIENTE_REVISION,
+        revisorId:null,fechaRevision:null,motivoRevision:null,fechaPublicacion:new Date(Math.max(Date.now(),new Date(p.fechaPublicacion).getTime()+1)),
+      });
+      await manager.query(`INSERT INTO auditoria_acciones(actor_id,entidad,identificador_objeto,accion,detalle)
+        VALUES ($1,'publicaciones',$2,'EDITAR_PUBLICACION',$3::jsonb)`,[
+        owner.id,id,JSON.stringify({estado_anterior:p.estado,estado_nuevo:PublicationStatus.PENDIENTE_REVISION,fotografias:dto.images.length,datos_contractuales_modificados:contractualChange}),
+      ]);
+      return {id,estado:PublicationStatus.PENDIENTE_REVISION,changed:true};
+    });
+  }
+
   async listMine(user: Usuario) {
     this.requireRole(user, RoleName.PROPIETARIO);
     const publications = await this.publicationsRepository.find({
@@ -319,7 +446,7 @@ export class SpacesService {
     return publications.map((p) => this.panelView(p));
   }
 
-  async moderate(id: string, body: { estado: string; motivo?: string }, user: Usuario) {
+  async moderate(id: string, body: { estado: string; motivo?: string; version?: string }, user: Usuario) {
     this.requireRole(user, RoleName.ADMINISTRADOR);
     if (body?.estado !== PublicationStatus.APROBADA && body?.estado !== PublicationStatus.RECHAZADA) {
       throw new BadRequestException('Decisión de moderación inválida');
@@ -329,6 +456,11 @@ export class SpacesService {
       throw new BadRequestException('Indica un motivo de rechazo de al menos 10 caracteres');
     }
     return this.publicationsRepository.manager.transaction(async manager=>{
+      await manager.query('SELECT id_publicacion FROM publicaciones WHERE id_publicacion=$1 FOR UPDATE',[id]);
+      const current = await manager.getRepository(Publicacion).findOneBy({id});
+      if (body.version !== undefined && (!current || body.version !== this.publicationVersion(current))) {
+        throw new ConflictException('La publicación cambió. Actualiza el expediente antes de decidir.');
+      }
       const result=await manager.getRepository(Publicacion).update(
         {id,estado:PublicationStatus.PENDIENTE_REVISION},
         {estado:body.estado as PublicationStatus,motivoRevision:body.estado===PublicationStatus.RECHAZADA?reason:null,revisorId:user.id,fechaRevision:new Date()},

@@ -102,7 +102,7 @@ async function decide(id,state){
  if(state==='RECHAZADA'){const value=prompt('Indica el motivo del rechazo (obligatorio):');if(value===null)return;reason=value.trim();if(reason.length<10){msg('Para rechazar, escribe un motivo de al menos 10 caracteres.');return}}
  else if(!confirm('¿Aprobar esta publicación? Se hará pública en el catálogo.'))return;
  try{
-   await EspaciosAPI.request('/spaces/'+encodeURIComponent(id)+'/moderation',{method:'PATCH',authenticated:true,body:{estado:state,motivo:reason}});
+   await EspaciosAPI.request('/spaces/'+encodeURIComponent(id)+'/moderation',{method:'PATCH',authenticated:true,body:{estado:state,motivo:reason,version:data[index].version}});
    await refresh();msg(state==='APROBADA'?'Publicación aprobada.':'Publicación rechazada; motivo registrado.');choose(id);
  }catch(error){msg(error.message)}
 }
