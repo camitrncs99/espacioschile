@@ -24,6 +24,8 @@ import { Valoracion } from '../../bookings/entities/review.entity';
 
 import { AuditoriaAccion } from '../../audit/entities/audit-action.entity';
 
+import { SupportTicket } from '../../support/support-ticket.entity';
+
 export const ALL_ENTITIES = [
   Rol,
   Usuario,
@@ -47,6 +49,7 @@ export const ALL_ENTITIES = [
   Comprobante,
   Valoracion,
   AuditoriaAccion,
+  SupportTicket,
 ];
 
 export {
@@ -72,4 +75,5 @@ export {
   Comprobante,
   Valoracion,
   AuditoriaAccion,
+  SupportTicket,
 };

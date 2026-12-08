@@ -8,6 +8,7 @@ import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { BookingsModule } from './bookings/bookings.module';
 import { TransactionsModule } from './transactions/transactions.module';
+import { SupportModule } from './support/support.module';
 import { ALL_ENTITIES } from './database/entities';
 
 @Module({
@@ -28,6 +29,7 @@ import { ALL_ENTITIES } from './database/entities';
     AuthModule,
     BookingsModule,
     TransactionsModule,
+    SupportModule,
   ],
   controllers: [AppController],
   providers: [AppService],
