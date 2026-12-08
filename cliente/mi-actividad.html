@@ -151,6 +151,7 @@
         if (content !== undefined) el.textContent = String(content);
         return el;
       }
+      const kycLabels={ESPERANDO_ENVIO_1:'Envía evidencia en el plazo de 48 horas',EN_REVISION_1:'Primera revisión administrativa · sin plazo de envío activo',ESPERANDO_REENVIO_2:'Primera revisión rechazada · corrige en 24 horas',EN_REVISION_2:'Segunda revisión administrativa · sin plazo de envío activo',APROBADA:'Identidad aprobada · espera decisión del propietario',RECHAZADA_DEFINITIVA:'Verificación cerrada sin aprobación',PLAZO_VENCIDO:'Plazo de envío vencido'};
       function requestCard(r) {
         const [tab,label,chip] = states[String(r.estado || '').toUpperCase()] || ['pendientes','En seguimiento','bg-slate-100 text-slate-700'];
         const box = make('article','bg-white border border-outline-variant rounded-xl p-4 md:p-6 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4');
@@ -159,11 +160,17 @@
         left.append(make('h3','text-lg font-bold text-primary break-words',r.tituloEspacio || 'Espacio sin título'));
         left.append(make('p','text-sm text-on-surface-variant','Período solicitado: '+dateFmt(r.fechaInicio)+' — '+dateFmt(r.fechaTermino)));
         left.append(make('p','text-xs text-on-surface-variant break-all','Solicitud: '+String(r.id || 'Sin código')));
+        if(r.kycEtapa&&kycLabels[r.kycEtapa])left.append(make('p','text-sm font-semibold text-primary',kycLabels[r.kycEtapa]));
+        if(r.fechaLimiteVerificacion)left.append(make('p','text-sm text-on-surface-variant','Plazo de envío: '+dateFmt(r.fechaLimiteVerificacion)));
         const right = make('div','flex flex-col items-start md:items-end gap-2');
         const unit = ({HORA:'hora',DIA:'día',MES:'mes',SEMANA:'semana'})[String(r.modalidad||'').toUpperCase()] || 'período';
         right.append(make('p','text-lg font-bold text-primary whitespace-nowrap',money(r.importeTotal)+' total · '+r.cantidadUnidades+' '+unit+(r.cantidadUnidades===1?'':'s')));
         const button = make('button','text-sm font-semibold text-on-surface border border-outline-variant rounded-lg px-4 py-2 hover:bg-surface-container-low','Ver detalles');
         button.type = 'button'; button.addEventListener('click',()=>showDetail(r)); right.append(button);
+        if (r.estado==='EN_VERIFICACION_KYC') {
+          const verify=make('a','text-sm bg-primary text-white rounded-lg px-4 py-2 font-semibold', ['ESPERANDO_ENVIO_1','ESPERANDO_REENVIO_2'].includes(r.kycEtapa)?'Enviar evidencia de identidad':'Consultar verificación');
+          verify.href='../verificacion/verificacionidentidad.html';right.append(verify);
+        }
         if (tab === 'por-pagar') {
           const pay=make('button','text-sm bg-primary text-white rounded-lg px-4 py-2 font-semibold','Pagar con Webpay (prueba)');
           pay.type='button';pay.onclick=()=>paymentDialog(r);right.append(pay);
@@ -211,7 +218,8 @@
         if (r.comprobante) fields.push(['Folio del comprobante',r.comprobante.folio],['Emisión',dateFmt(r.comprobante.fecha)],['Leyenda',r.comprobante.leyenda]);
         if (r.venceEn && r.estado==='APROBADA_POR_PROPIETARIO') fields.push(['Retención vigente hasta',dateFmt(r.venceEn)]);
         if (r.motivoRechazo || r.motivo) fields.push(['Motivo del rechazo',r.motivoRechazo || r.motivo]);
-        if (r.motivoVerificacion) fields.push(['Solicitud de verificación',r.motivoVerificacion]);
+        if (r.kycEtapa&&kycLabels[r.kycEtapa]) fields.push(['Verificación de identidad',kycLabels[r.kycEtapa]]);
+        if (r.fechaLimiteVerificacion) fields.push(['Plazo de envío',dateFmt(r.fechaLimiteVerificacion)]);
         fields.forEach(([label,value])=>{const p=make('p','text-sm break-words'); const strong=make('strong','text-primary',label+': '); p.append(strong,document.createTextNode(String(value ?? 'No informado'))); card.append(p);});
         card.append(make('p','text-xs text-on-surface-variant','Registro de la plataforma. La confirmación requiere un pago aprobado.'));
         const close=make('button','w-full bg-primary text-white rounded-lg px-4 py-3 font-semibold','Cerrar'); close.type='button';

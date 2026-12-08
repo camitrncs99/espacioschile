@@ -1,3 +1,4 @@
+import { expireBookingKyc } from '../kyc/booking-kyc';
 import { Injectable, NotFoundException, ForbiddenException, BadRequestException, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository } from 'typeorm';
@@ -212,6 +213,7 @@ export class SpacesService {
   async availability(id: string, user: Usuario) {
     const manager = this.spacesRepository.manager;
     const space = await this.ownedSpace(manager, id, user);
+    await expireBookingKyc(manager, { ownerId: user.id });
     const events = await manager.query(
       `SELECT id_bloqueo AS id,inicio,fin,motivo,'BLOQUEO' AS tipo FROM bloqueos_excepcionales WHERE espacio_id=$1
        UNION ALL SELECT id_reserva,inicio,fin,NULL,'RESERVA' FROM reservas WHERE espacio_id=$1 AND estado IN ('CONFIRMADA','FINALIZADA')

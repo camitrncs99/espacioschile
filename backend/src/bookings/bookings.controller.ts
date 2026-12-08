@@ -40,6 +40,11 @@ export class BookingsController {
     return await this.bookingsService.findOwnerRequests(user);
   }
 
+  @Post(':id/require-verification')
+  async requireVerification(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: User) {
+    return this.bookingsService.requireVerification(id, user);
+  }
+
   // 4. Aprobar o rechazar reserva (Propietario)
   @Patch(':id/status')
   async updateStatus(

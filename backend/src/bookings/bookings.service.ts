@@ -5,10 +5,12 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
+import { expireBookingKyc } from '../kyc/booking-kyc';
 import {
   SolicitudArriendo,
   BookingRequestStatus,
+  KycRequestStage,
 } from './entities/booking.entity';
 import { Retencion, HoldStatus } from './entities/hold.entity';
 import { Reserva, ReservationStatus } from './entities/reservation.entity';
@@ -122,9 +124,10 @@ export class BookingsService {
       [publicacion.espacioId,start,end],
     );
     if (blocked.length) throw new BadRequestException('El espacio tiene un bloqueo de disponibilidad en ese período');
+    await expireBookingKyc(this.requestsRepository.manager, { clientId: client.id });
     const duplicate = await this.requestsRepository.findOneBy({
       publicacionId:publicacion.id, clienteId:client.id, inicio:start, fin:end,
-      estado:BookingRequestStatus.PENDIENTE_APROBACION,
+      estado:In([BookingRequestStatus.PENDIENTE_APROBACION, BookingRequestStatus.EN_VERIFICACION_KYC]),
     });
     if (duplicate) throw new BadRequestException('Ya enviaste una solicitud para este período');
     const diffHours = (end.getTime() - start.getTime()) / 3600000;
@@ -173,6 +176,9 @@ export class BookingsService {
       importeTotal:Number(request.importeTotal), cantidadUnidades:request.cantidadUnidades,
       fechaInicio:request.inicio, fechaTermino:request.fin, fechaSolicitud:request.fechaSolicitud,
       estado, proposito:request.proposito, motivoRechazo:request.motivoRechazo,
+      requiereVerificacion:request.requiereVerificacion, kycEtapa:request.kycEtapa,
+      fechaLimiteVerificacion:request.kycVenceEn,
+      clienteKycStatus:request.cliente?.estadoVerificacion,
       venceEn:request.retencion?.venceEn, reservaId:request.reserva?.id,
       comprobante:request.reserva?.comprobante ? {
         folio:request.reserva.comprobante.folio, leyenda:request.reserva.comprobante.leyendaPrueba,
@@ -186,6 +192,7 @@ export class BookingsService {
 
   async findMyBookings(client: Usuario) {
     this.requireRole(client, RoleName.CLIENTE);
+    await expireBookingKyc(this.requestsRepository.manager, { clientId: client.id });
     const requests = await this.requestsRepository.find({
       where:{clienteId:client.id},
       relations:['publicacion','retencion','reserva','reserva.comprobante','pagos'],
@@ -196,6 +203,7 @@ export class BookingsService {
 
   async findOwnerRequests(owner: Usuario) {
     this.requireRole(owner, RoleName.PROPIETARIO);
+    await expireBookingKyc(this.requestsRepository.manager, { ownerId: owner.id });
     const requests = await this.requestsRepository.createQueryBuilder('solicitud')
       .innerJoinAndSelect('solicitud.publicacion','publicacion')
       .innerJoin('publicacion.espacio','espacio')
@@ -210,11 +218,43 @@ export class BookingsService {
     return requests.map(r=>this.panel(r));
   }
 
+  async requireVerification(id: string, owner: Usuario) {
+    this.requireRole(owner, RoleName.PROPIETARIO);
+    if (process.env.KYC_DEMO !== 'true' || process.env.NODE_ENV === 'production') {
+      throw new ForbiddenException('La verificación de prueba no está habilitada');
+    }
+    return this.requestsRepository.manager.transaction(async manager => {
+      const [first] = await manager.query(
+        `SELECT s.cliente_id FROM solicitudes_arriendo s JOIN publicaciones p ON p.id_publicacion=s.publicacion_id
+         JOIN espacios e ON e.id_espacio=p.espacio_id WHERE s.id_solicitud=$1 AND e.propietario_id=$2`,
+        [id, owner.id],
+      );
+      if (!first) throw new NotFoundException('Solicitud no encontrada');
+      const [account] = await manager.query('SELECT estado_verificacion FROM usuarios WHERE id_usuario=$1 FOR UPDATE', [first.cliente_id]);
+      const [request] = await manager.query('SELECT estado,requiere_verificacion,inicio FROM solicitudes_arriendo WHERE id_solicitud=$1 FOR UPDATE', [id]);
+      if (!request || request.estado !== 'PENDIENTE_APROBACION' || request.requiere_verificacion || new Date(request.inicio) <= new Date()) {
+        throw new BadRequestException('Esta solicitud no admite una nueva verificación');
+      }
+      if (account.estado_verificacion === 'VERIFICADO') throw new BadRequestException('El cliente ya tiene su identidad verificada');
+      const [pending] = await manager.query("SELECT id_verificacion FROM verificaciones_identidad WHERE usuario_id=$1 AND estado='EN_VERIFICACION'", [first.cliente_id]);
+      await manager.query(
+        `UPDATE solicitudes_arriendo SET estado='EN_VERIFICACION_KYC',requiere_verificacion=true,
+           kyc_solicitado_en=clock_timestamp(),kyc_etapa=$2,verificacion_id=$3,
+           kyc_vence_en=CASE WHEN $3::uuid IS NULL THEN clock_timestamp()+INTERVAL '48 hours' ELSE NULL END
+         WHERE id_solicitud=$1`,
+        [id,pending?'EN_REVISION_1':'ESPERANDO_ENVIO_1',pending?.id_verificacion || null],
+      );
+      await manager.query("INSERT INTO auditoria_acciones (actor_id,entidad,identificador_objeto,accion,detalle) VALUES ($1,'solicitudes_arriendo',$2,'EXIGIR_VERIFICACION_DEMO','{}'::jsonb)",[owner.id,id]);
+      return { id, estado:'EN_VERIFICACION_KYC' };
+    });
+  }
+
   async updateStatus(id:string, updateDto:UpdateBookingStatusDto, owner:Usuario) {
     this.requireRole(owner, RoleName.PROPIETARIO);
     if (![BookingRequestStatus.APROBADA,BookingRequestStatus.RECHAZADA].includes(updateDto.status)) {
       throw new BadRequestException('Solo puedes aprobar o rechazar una solicitud pendiente');
     }
+    await expireBookingKyc(this.requestsRepository.manager, { ownerId: owner.id });
     const reason = (updateDto.motivoRechazo || '').trim();
     if (updateDto.status === BookingRequestStatus.RECHAZADA && reason.length < 8) {
       throw new BadRequestException('Indica un motivo de al menos 8 caracteres');
@@ -226,11 +266,25 @@ export class BookingsService {
       if (!request) throw new NotFoundException('Solicitud de arriendo no encontrada');
       const space = request.publicacion.espacio;
       if (space.propietarioId !== owner.id) throw new ForbiddenException('No tienes permiso para gestionar esta solicitud');
+      // El cliente se bloquea primero, igual que en el flujo KYC.
+      const [account] = await manager.query('SELECT estado_verificacion FROM usuarios WHERE id_usuario=$1 FOR UPDATE',[request.clienteId]);
       // Serializa las decisiones sobre un mismo espacio.
       await manager.query('SELECT id_espacio FROM espacios WHERE id_espacio=$1 FOR UPDATE',[space.id]);
       request = await requests.findOne({where:{id},relations:['publicacion','publicacion.espacio']});
-      if (!request || request.estado !== BookingRequestStatus.PENDIENTE_APROBACION) {
-        throw new BadRequestException('La solicitud ya fue resuelta');
+      const correctionRejection = request?.estado === BookingRequestStatus.EN_VERIFICACION_KYC &&
+        request.kycEtapa === KycRequestStage.ESPERANDO_REENVIO_2 &&
+        updateDto.status === BookingRequestStatus.RECHAZADA && request.kycVenceEn &&
+        new Date(request.kycVenceEn) > new Date();
+      if (!request || (request.estado !== BookingRequestStatus.PENDIENTE_APROBACION && !correctionRejection)) {
+        throw new BadRequestException('La solicitud no admite esta decisión; revisa su estado de verificación');
+      }
+      if (updateDto.status === BookingRequestStatus.APROBADA && request.requiereVerificacion &&
+          (request.kycEtapa !== KycRequestStage.APROBADA || account?.estado_verificacion !== 'VERIFICADO')) {
+        throw new BadRequestException('Debes esperar la aprobación de identidad del cliente');
+      }
+      if (correctionRejection) {
+        request.kycVenceEn = null;
+        request.kycEtapa = KycRequestStage.RECHAZADA_DEFINITIVA;
       }
       if (updateDto.status === BookingRequestStatus.APROBADA) {
         if (request.inicio <= new Date() || request.publicacion.estado !== PublicationStatus.APROBADA) {

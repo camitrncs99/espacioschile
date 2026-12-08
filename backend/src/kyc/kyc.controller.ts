@@ -8,6 +8,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Usuario } from '../users/entities/user.entity';
 import { RoleName } from '../users/entities/role.entity';
+import { attachBookingEvidence, resolveBookingEvidence } from './booking-kyc';
 
 const NAMES = ['frente', 'reverso', 'selfie'] as const;
 
@@ -94,6 +95,7 @@ export class KycController {
           [id, user.id, ...NAMES.map(name => 'demo/' + id + '/' + name + '.jpg')],
         );
         await manager.query("UPDATE usuarios SET estado_verificacion='EN_VERIFICACION' WHERE id_usuario=$1", [user.id]);
+        await attachBookingEvidence(manager, user.id, id);
         await this.audit(manager, user, id, 'SOLICITAR_VERIFICACION_DEMO');
         return row;
       });
@@ -155,6 +157,7 @@ export class KycController {
       }
       await manager.query('UPDATE verificaciones_identidad SET estado=$2,motivo_decision=$3,revisor_id=$4,fecha_resolucion=NOW() WHERE id_verificacion=$1', [id, body.estado, motivo || null, user.id]);
       await manager.query('UPDATE usuarios SET estado_verificacion=$2 WHERE id_usuario=$1', [first.usuario_id, body.estado]);
+      await resolveBookingEvidence(manager, first.usuario_id, id, body.estado === 'VERIFICADO');
       await this.audit(manager, user, id, 'RESOLVER_VERIFICACION_DEMO', { estado: body.estado });
       return { id, estado: body.estado };
     });
