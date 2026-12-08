@@ -61,6 +61,7 @@
             }
         })();
     </script>
+<link rel="stylesheet" href="../valoraciones.css">
 </head>
 <body class="bg-surface text-on-surface min-h-screen flex flex-col">
 
@@ -121,6 +122,7 @@
     </main>
 
     <script src="../api.js"></script>
+<script src="../valoraciones.js"></script>
     <script>
     (() => {
       'use strict';
@@ -175,6 +177,21 @@
           const pay=make('button','text-sm bg-primary text-white rounded-lg px-4 py-2 font-semibold','Pagar con Webpay (prueba)');
           pay.type='button';pay.onclick=()=>paymentDialog(r);right.append(pay);
           right.append(make('p','text-xs text-on-surface-variant','Retención hasta '+dateFmt(r.venceEn)));
+        }
+        if(['PENDIENTE_APROBACION','EN_VERIFICACION_KYC','APROBADA_POR_PROPIETARIO'].includes(r.estado)){
+          const cancel=make('button','text-sm text-red-700 border border-red-200 rounded-lg px-4 py-2 font-semibold','Cancelar solicitud');
+          cancel.type='button';cancel.onclick=async()=>{
+            if(!confirm('¿Cancelar esta solicitud? Se liberará cualquier retención vigente. Si existe un pago autorizado tardíamente, quedará en revisión administrativa.'))return;
+            cancel.disabled=true;
+            try{await EspaciosAPI.request('/bookings/'+encodeURIComponent(r.id)+'/cancel',{method:'PATCH',authenticated:true});await refresh();document.querySelector('ul[role="tablist"] button[onclick*="historial"]')?.click()}
+            catch(error){alert(error.message);cancel.disabled=false;}
+          };right.append(cancel);
+        }
+        if(r.estado==='FINALIZADA'&&r.reservaId){
+          const review=make('button','text-sm bg-primary text-white rounded-lg px-4 py-2 font-semibold','Valorar / editar valoración');review.type='button';review.onclick=()=>EspaciosReviews.open(r.reservaId);right.append(review);
+        }
+        if(r.estado==='CONFIRMADA_PAGADA'||r.estado==='REVISION_ADMIN'){
+          const support=make('a','text-sm underline text-primary','Solicitar asistencia');support.href='../contacto.html';right.append(support);
         }
         box.append(left,right); return {box,tab};
       }

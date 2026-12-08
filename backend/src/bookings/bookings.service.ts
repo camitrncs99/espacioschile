@@ -1,5 +1,6 @@
 import {
   Injectable,
+  OnModuleInit, OnModuleDestroy, Logger,
   NotFoundException,
   BadRequestException,
   ForbiddenException,
@@ -7,6 +8,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { assertHabitualAvailability } from '../spaces/habitual-availability';
+import { cancelUnpaidBooking, refreshBookingLifecycle, refreshSpaceLifecycle } from './booking-lifecycle';
 import { expireBookingKyc } from '../kyc/booking-kyc';
 import {
   SolicitudArriendo,
@@ -25,7 +27,28 @@ import { RoleName } from '../users/entities/role.entity';
 import { CreateBookingDto, UpdateBookingStatusDto } from './dto/booking.dto';
 
 @Injectable()
-export class BookingsService {
+export class BookingsService implements OnModuleInit, OnModuleDestroy {
+  private lifecycleTimer: ReturnType<typeof setInterval>;
+  private lifecycleRunning = false;
+  private readonly logger = new Logger(BookingsService.name);
+  onModuleInit() {
+    const tick = async () => {
+      if(this.lifecycleRunning)return;
+      this.lifecycleRunning=true;
+      try{await refreshBookingLifecycle(this.requestsRepository.manager);}
+      catch{this.logger.warn('No fue posible actualizar el ciclo de reservas; se reintentará.');}
+      finally{this.lifecycleRunning=false;}
+    };
+    this.lifecycleTimer=setInterval(()=>void tick(),30000);
+    void tick();
+  }
+  onModuleDestroy(){if(this.lifecycleTimer)clearInterval(this.lifecycleTimer);}
+
+  cancel(id:string,client:Usuario){
+    this.requireRole(client,RoleName.CLIENTE);
+    return cancelUnpaidBooking(this.requestsRepository.manager,id,client.id);
+  }
+
   constructor(
     @InjectRepository(SolicitudArriendo)
     private readonly requestsRepository: Repository<SolicitudArriendo>,
@@ -42,7 +65,14 @@ export class BookingsService {
     client: Usuario,
   ): Promise<SolicitudArriendo> {
     this.requireRole(client, RoleName.CLIENTE);
-    const publicacion = await this.publicationsRepository.findOne({
+    await expireBookingKyc(this.requestsRepository.manager, { clientId: client.id });
+    return this.requestsRepository.manager.transaction(async manager=>{
+    const requests=manager.getRepository(SolicitudArriendo), publications=manager.getRepository(Publicacion);
+    const initial=await publications.findOneBy({id:createDto.publicacionId});
+    if(!initial)throw new NotFoundException('La publicación solicitada no existe');
+    await manager.query('SELECT id_espacio FROM espacios WHERE id_espacio=$1 FOR UPDATE',[initial.espacioId]);
+    await refreshSpaceLifecycle(manager,initial.espacioId);
+    const publicacion = await publications.findOne({
       where: {
         id: createDto.publicacionId,
         estado: PublicationStatus.APROBADA,
@@ -56,6 +86,10 @@ export class BookingsService {
       );
     }
 
+    const [ownerAccount]=await manager.query("SELECT estado_cuenta,estado_verificacion FROM usuarios WHERE id_usuario=$1",[publicacion.espacio.propietarioId]);
+    if(!ownerAccount || ownerAccount.estado_cuenta!=='ACTIVA' || ownerAccount.estado_verificacion!=='VERIFICADO'){
+      throw new BadRequestException('El propietario ya no está habilitado para recibir solicitudes');
+    }
     if (publicacion.espacio.propietarioId === client.id) {
       throw new BadRequestException(
         'No puedes solicitar una reserva de tu propio espacio',
@@ -77,9 +111,9 @@ export class BookingsService {
       );
     }
 
-    await assertHabitualAvailability(this.requestsRepository.manager,publicacion.espacioId,start,end);
+    await assertHabitualAvailability(manager,publicacion.espacioId,start,end);
 
-    const conflictingReservation = await this.reservationsRepository
+    const conflictingReservation = await manager.getRepository(Reserva)
       .createQueryBuilder('reserva')
       .where('reserva.espacio_id = :espacioId', {
         espacioId: publicacion.espacioId,
@@ -102,7 +136,7 @@ export class BookingsService {
       );
     }
 
-    const conflictingHold = await this.holdsRepository
+    const conflictingHold = await manager.getRepository(Retencion)
       .createQueryBuilder('retencion')
       .where('retencion.espacio_id = :espacioId', {
         espacioId: publicacion.espacioId,
@@ -122,13 +156,12 @@ export class BookingsService {
 
     const purpose = createDto.purpose.trim();
     if (purpose.length < 5) throw new BadRequestException('Describe el propósito del arriendo');
-    const blocked = await this.requestsRepository.manager.query(
+    const blocked = await manager.query(
       'SELECT 1 FROM bloqueos_excepcionales WHERE espacio_id=$1 AND inicio<$3 AND fin>$2 LIMIT 1',
       [publicacion.espacioId,start,end],
     );
     if (blocked.length) throw new BadRequestException('El espacio tiene un bloqueo de disponibilidad en ese período');
-    await expireBookingKyc(this.requestsRepository.manager, { clientId: client.id });
-    const duplicate = await this.requestsRepository.findOneBy({
+    const duplicate = await requests.findOneBy({
       publicacionId:publicacion.id, clienteId:client.id, inicio:start, fin:end,
       estado:In([BookingRequestStatus.PENDIENTE_APROBACION, BookingRequestStatus.EN_VERIFICACION_KYC]),
     });
@@ -142,7 +175,7 @@ export class BookingsService {
     const importeTotal =
       cantidadUnidades * Number(publicacion.precioUnitario);
 
-    const request = this.requestsRepository.create({
+    const request = requests.create({
       publicacionId: publicacion.id,
       clienteId: client.id,
       inicio: start,
@@ -153,7 +186,8 @@ export class BookingsService {
       estado: BookingRequestStatus.PENDIENTE_APROBACION,
     });
 
-    return await this.requestsRepository.save(request);
+    return await requests.save(request);
+    });
   }
 
   private requireRole(user: Usuario, role: RoleName) {
@@ -174,7 +208,7 @@ export class BookingsService {
     }
     return {
       id:request.id, publicacionId:request.publicacionId,
-      tituloEspacio:request.publicacion?.titulo, emailCliente:request.cliente?.email,
+      tituloEspacio:request.publicacion?.titulo, emailCliente:request.cliente?.email, clienteId:request.clienteId,
       modalidad:request.publicacion?.modalidad, precioBase:Number(request.publicacion?.precioUnitario),
       importeTotal:Number(request.importeTotal), cantidadUnidades:request.cantidadUnidades,
       fechaInicio:request.inicio, fechaTermino:request.fin, fechaSolicitud:request.fechaSolicitud,
@@ -196,6 +230,7 @@ export class BookingsService {
   async findMyBookings(client: Usuario) {
     this.requireRole(client, RoleName.CLIENTE);
     await expireBookingKyc(this.requestsRepository.manager, { clientId: client.id });
+    await refreshBookingLifecycle(this.requestsRepository.manager,{clientId:client.id});
     const requests = await this.requestsRepository.find({
       where:{clienteId:client.id},
       relations:['publicacion','retencion','reserva','reserva.comprobante','pagos'],
@@ -207,6 +242,7 @@ export class BookingsService {
   async findOwnerRequests(owner: Usuario) {
     this.requireRole(owner, RoleName.PROPIETARIO);
     await expireBookingKyc(this.requestsRepository.manager, { ownerId: owner.id });
+    await refreshBookingLifecycle(this.requestsRepository.manager,{ownerId:owner.id});
     const requests = await this.requestsRepository.createQueryBuilder('solicitud')
       .innerJoinAndSelect('solicitud.publicacion','publicacion')
       .innerJoin('publicacion.espacio','espacio')
@@ -273,6 +309,7 @@ export class BookingsService {
       const [account] = await manager.query('SELECT estado_verificacion FROM usuarios WHERE id_usuario=$1 FOR UPDATE',[request.clienteId]);
       // Serializa las decisiones sobre un mismo espacio.
       await manager.query('SELECT id_espacio FROM espacios WHERE id_espacio=$1 FOR UPDATE',[space.id]);
+      await refreshSpaceLifecycle(manager,space.id);
       request = await requests.findOne({where:{id},relations:['publicacion','publicacion.espacio']});
       const correctionRejection = request?.estado === BookingRequestStatus.EN_VERIFICACION_KYC &&
         request.kycEtapa === KycRequestStage.ESPERANDO_REENVIO_2 &&
@@ -309,7 +346,7 @@ export class BookingsService {
         if (conflict.length) throw new BadRequestException('El período se solapa con una reserva, retención o bloqueo');
         await holds.save(holds.create({
           solicitudId:request.id,espacioId:space.id,inicio:request.inicio,fin:request.fin,
-          venceEn:new Date(Date.now()+24*3600000),estado:HoldStatus.VIGENTE,
+          venceEn:new Date(Math.min(Date.now()+24*3600000,request.inicio.getTime())),estado:HoldStatus.VIGENTE,
         }));
       }
       request.estado=updateDto.status;

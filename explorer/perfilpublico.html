@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Perfil público | EspaciosChile</title><link rel="stylesheet" href="../soporte.css"><link rel="stylesheet" href="../valoraciones.css">
+<style>#profile-photo{width:105px;height:105px;object-fit:cover;border-radius:50%}#profile-header{display:flex;gap:18px;align-items:center;flex-wrap:wrap}</style></head>
+<body><header><a class="brand" href="../inicio.html">EspaciosChile</a><nav><a href="buscadorespacios.html">Buscar espacios</a><a href="../cliente/mi-actividad.html">Mi actividad</a></nav></header>
+<main><h1>Perfil público</h1><p id="profile-message" role="status">Consultando perfil…</p>
+<section id="profile" hidden><div id="profile-header"><img id="profile-photo" alt="Foto de perfil" hidden><div><h2 id="profile-name"></h2><p id="profile-status"></p></div></div><p id="profile-description"></p></section>
+<section id="profile-reviews" hidden><h2>Valoraciones recibidas</h2><div id="reviews-list"></div></section></main>
+<footer><a href="../politica-de-privacidad.html">Privacidad</a><a href="../contacto.html">Contacto Local</a></footer>
+<script src="../api.js"></script><script src="../valoraciones.js"></script><script>
+(async()=>{const $=id=>document.getElementById(id);const id=new URLSearchParams(location.search).get('id');if(!id){$('profile-message').textContent='Selecciona un perfil válido.';return}
+try{const p=await EspaciosAPI.request('/reviews/profile/'+encodeURIComponent(id));$('profile-name').textContent=p.nombre;$('profile-status').textContent=p.verificado?'Identidad verificada (pruebas)':'Identidad no verificada';$('profile-description').textContent=p.descripcion||'Sin descripción pública.';
+if(typeof p.foto==='string'&&/^(https:\/\/|data:image\/(jpeg|png|webp);base64,)/i.test(p.foto)){$('profile-photo').src=p.foto;$('profile-photo').hidden=false}
+EspaciosReviews.renderPublic($('reviews-list'),p);$('profile').hidden=$('profile-reviews').hidden=false;$('profile-message').textContent='';}
+catch(e){$('profile-message').textContent=e.message}
+})()
+</script></body></html>

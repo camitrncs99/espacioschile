@@ -10,6 +10,8 @@ import { BookingsModule } from './bookings/bookings.module';
 import { TransactionsModule } from './transactions/transactions.module';
 import { KycModule } from './kyc/kyc.module';
 import { SupportModule } from './support/support.module';
+import { AdminModule } from './admin/admin.module';
+import { ReviewsModule } from './reviews/reviews.module';
 import { ALL_ENTITIES } from './database/entities';
 
 @Module({
@@ -32,6 +34,8 @@ import { ALL_ENTITIES } from './database/entities';
     TransactionsModule,
     SupportModule,
     KycModule,
+    AdminModule,
+    ReviewsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

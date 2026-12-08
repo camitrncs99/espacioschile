@@ -104,6 +104,7 @@
         font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
     }
 </style>
+<link rel="stylesheet" href="../valoraciones.css">
 </head>
 <body class="bg-background text-on-background font-body-md min-h-screen flex flex-col">
 <!-- TopNavBar -->
@@ -162,6 +163,8 @@
 </div>
 </div>
 </section>
+<section class="review-public mt-5"><h2>Propietario</h2><p id="public-owner">Consultando información pública…</p></section>
+<section class="review-public mt-5"><h2>Valoraciones del espacio</h2><div id="public-reviews">Consultando valoraciones…</div></section>
 </div>
 <!-- Sticky Reservation Sidebar -->
 <div class="md:col-span-4 relative">
@@ -218,6 +221,7 @@
 </footer>
 
 <script src="../api.js"></script>
+<script src="../valoraciones.js"></script>
 <script src="catalog-api.js"></script>
 <script>
   const $ = id => document.getElementById(id);
@@ -368,6 +372,12 @@
     try {
       const publication = await EspaciosAPI.request('/spaces/'+encodeURIComponent(id));
       render(SpaceCatalog.normalize(publication));
+      EspaciosAPI.request('/reviews/space/'+encodeURIComponent(id)).then(data=>{
+        EspaciosReviews.renderPublic($('public-reviews'),data);
+        const owner=$('public-owner');owner.replaceChildren();
+        const link=document.createElement('a');link.href='perfilpublico.html?id='+encodeURIComponent(data.propietario.id);link.textContent=data.propietario.nombre;owner.append(link);
+        if(data.propietario.verificado)owner.append(document.createTextNode(' · Identidad verificada'));
+      }).catch(()=>{$('public-owner').textContent='Información no disponible';$('public-reviews').textContent='No fue posible consultar las valoraciones.'});
       const weekly=$('weekly-availability'), rules=publication.habitual||[];
       const days=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
       weekly.replaceChildren();
