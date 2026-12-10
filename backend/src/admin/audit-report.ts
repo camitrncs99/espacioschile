@@ -55,7 +55,7 @@ export async function configuration(manager:EntityManager,user:Usuario) {
   const demo=process.env.NODE_ENV!=='production';
   return {consultado_en:row.consultado_en,base_datos:'PostgreSQL',conexion:'Disponible',zona_horaria:'America/Santiago',
     webpay:demo&&process.env.WEBPAY_INTEGRATION==='true',kyc_demo:demo&&process.env.KYC_DEMO==='true',
-    comision_porcentaje:10,retencion_horas:24,kyc_envio_horas:48,kyc_correccion_horas:24};
+    comision_porcentaje:15,retencion_horas:24,kyc_envio_horas:48,kyc_correccion_horas:24};
 }
 
 export async function bookingOverview(manager:EntityManager,user:Usuario,filters:Record<string,unknown>) {

@@ -265,7 +265,7 @@ async function runDevSeed() {
         importe_bruto, comision, importe_neto, condiciones_pactadas, direccion_acordada, estado
       ) VALUES (
         $1, $2, $3, $4, '2026-11-01T09:00:00Z', '2026-12-01T09:00:00Z',
-        550000.00, 55000.00, 495000.00, 'Uso exclusivo de lunes a viernes.',
+        550000.00, 82500.00, 467500.00, 'Uso exclusivo de lunes a viernes.',
         'Av. Américo Vespucio 1234 (Prueba)', 'FINALIZADA'
       )
       ON CONFLICT (id_reserva) DO NOTHING;

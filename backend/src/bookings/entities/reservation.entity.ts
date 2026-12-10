@@ -47,8 +47,12 @@ export class Reserva {
   @Column({ name: 'importe_bruto', type: 'numeric', precision: 12, scale: 2 })
   importeBruto: number;
 
-  @Column({ type: 'numeric', precision: 12, scale: 2 })
+  
+  @Column({ name: 'comision', type: 'numeric', precision: 12, scale: 2 })
   comision: number;
+
+  @Column({ name: 'comision_porcentaje', type: 'smallint', default: 15 })
+  comisionPorcentaje: number;
 
   @Column({ name: 'importe_neto', type: 'numeric', precision: 12, scale: 2 })
   importeNeto: number;

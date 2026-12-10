@@ -29,18 +29,21 @@ async function main() {
       ('p2','s2','WP-2',100000,'APROBADO',NOW(),NOW(),'token-privado'),
       ('p3','s3','WP-3',50000,'REVISION_ADMIN',NOW(),NOW(),'token-privado'),
       ('p4','s1','WP-4',75000,'RECHAZADO',NOW(),NOW(),'token-privado');
-      INSERT INTO reservas VALUES ('r1','s1','p1','e1',NOW(),NOW()+INTERVAL '1 hour','CONFIRMADA',NOW(),75000,7500,67500),
+      INSERT INTO reservas VALUES ('r1','s1','p1','e1',NOW(),NOW()+INTERVAL '1 hour','CONFIRMADA',NOW(),75000,11250,63750),
       ('r2','s2','p2','e2',NOW(),NOW()+INTERVAL '1 hour','FINALIZADA',NOW(),100000,10000,90000);
       INSERT INTO comprobantes VALUES ('r1','p1','FOLIO-1',NOW(),'SIN COBRO REAL');`);
     const one=await ownerPayments(runner.manager,account('owner1',RoleName.PROPIETARIO));
     assert.equal(one.length,1);
     assert.equal(one[0].reserva_id,'r1');
     assert.equal(Number(one[0].importe_bruto),75000);
-    assert.equal(Number(one[0].comision),7500);
-    assert.equal(Number(one[0].importe_neto),67500);
+    assert.equal(Number(one[0].comision),11250);
+    assert.equal(Number(one[0].importe_neto),63750);
     assert.equal(one[0].folio,'FOLIO-1');
     const two=await ownerPayments(runner.manager,account('owner2',RoleName.PROPIETARIO));
     assert.equal(two.length,1);assert.equal(two[0].reserva_id,'r2');
+    // El reporte debe respetar también el importe histórico calculado al 10 %.
+    assert.equal(Number(two[0].comision),10000);
+    assert.equal(Number(two[0].importe_neto),90000);
     assert.equal((await ownerPayments(runner.manager,account('other',RoleName.PROPIETARIO))).length,0);
     console.log('[OK] Propietarios aislados, bruto, comisión, neto y comprobante');
     const all=await adminPayments(runner.manager,account('admin',RoleName.ADMINISTRADOR));

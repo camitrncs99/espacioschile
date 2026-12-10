@@ -48,7 +48,7 @@ async function main(){
     assert.equal(Number(reservations.registros[0].comision),2500);assert.ok(!('direccion_acordada' in reservations.registros[0]));
     assert.equal((await bookingOverview(manager,admin,{tipo:'reservas',estado:'CANCELADA'})).total,0);
     const config=await configuration(manager,admin);
-    assert.equal(config.comision_porcentaje,10);assert.ok(!('password' in config)&&!('jwt_secret' in config));
+    assert.equal(config.comision_porcentaje,15);assert.ok(!('password' in config)&&!('jwt_secret' in config));
     console.log('[OK] Consulta de solicitudes, reservas y configuración sin credenciales');
   }finally{await runner.rollbackTransaction();await runner.release();await AppDataSource.destroy()}
 }

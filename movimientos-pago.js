@@ -23,7 +23,7 @@
       ['Espacio',r.titulo],['Orden de compra',r.orden_compra],['ID de pago',r.pago_id],['Estado de pago',states[r.estado_pago]||r.estado_pago],
       ['Solicitud',r.solicitud_id],['Reserva',r.reserva_id],['Estado de reserva',states[r.estado_reserva]||r.estado_reserva],
       ['Inicio',date(r.inicio)],['Término',date(r.fin)],['Resultado del pago',date(r.fecha_resultado)],
-      ['Importe bruto',fmt(r.importe_bruto)],['Comisión (10 %)',fmt(r.comision)],['Importe neto',fmt(r.importe_neto)],
+      ['Importe bruto',fmt(r.importe_bruto)],['Comisión ',fmt(r.comision)],['Importe neto',fmt(r.importe_neto)],
       ['Folio del comprobante',r.folio],['Emisión',date(r.fecha_emision)],['Leyenda',r.leyenda_prueba],
     ];
     if(admin)list.splice(4,0,['Cliente',r.cliente],['Propietario',r.propietario],['Monto del intento',fmt(r.monto)],['Fecha de inicio del intento',date(r.fecha_inicio)],['Estado de solicitud',r.estado_solicitud]);

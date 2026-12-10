@@ -7,6 +7,7 @@ const EXPECTED_TABLES = [
   'publicaciones', 'fotografias', 'disponibilidad_habitual',
   'bloqueos_excepcionales', 'solicitudes_arriendo', 'retenciones',
   'pagos', 'reservas', 'comprobantes', 'valoraciones', 'auditoria_acciones',
+  'incidencias_soporte',
 ];
 
 // IDs fijos de dev-test-data.seed.ts; nunca se eligen usuarios o espacios reales.
@@ -40,7 +41,7 @@ async function verifySchema() {
     const existing = new Set(tables.map((t: { table_name: string }) => t.table_name));
     const missing = EXPECTED_TABLES.filter((t) => !existing.has(t));
     if (missing.length) throw new Error('Faltan tablas: ' + missing.join(', '));
-    console.log('[OK] Las 22 tablas existen');
+    console.log('[OK] Las 23 tablas existen');
 
     const [catalogos] = await qr.query(`
       SELECT (SELECT count(*)::int FROM roles) AS roles,
@@ -104,8 +105,45 @@ async function verifySchema() {
     await rejects('Doble KYC pendiente', '23505', 'uq_kyc_en_revision_usuario',
       "INSERT INTO verificaciones_identidad (usuario_id, estado) VALUES ($1, 'EN_VERIFICACION')", [fixture.client]);
 
-    await rejects('Comision distinta del 10%', '23514', 'chk_reservas_comision',
-      'UPDATE reservas SET comision = round(importe_bruto * 0.15, 2), importe_neto = importe_bruto - round(importe_bruto * 0.15, 2) WHERE id_reserva = $1', [fixture.reserva]);
+    await qr.query(
+      'CREATE TEMP TABLE prueba_comision (LIKE reservas INCLUDING DEFAULTS INCLUDING CONSTRAINTS) ON COMMIT DROP'
+    );
+
+    const commissionInsert = `INSERT INTO prueba_comision
+      (solicitud_id, pago_id, espacio_id, inicio, fin,
+       importe_bruto, comision, importe_neto, direccion_acordada`;
+
+    const commissionValues = `uuid_generate_v4(),
+      uuid_generate_v4(), uuid_generate_v4(),
+      '2027-01-01T10:00:00Z',
+      '2027-01-01T12:00:00Z', 100000`;
+
+    const [current] = await qr.query(
+      `${commissionInsert}) VALUES
+      (${commissionValues}, 15000, 85000, 'Prueba')
+      RETURNING comision_porcentaje`
+    );
+
+    if (Number(current.comision_porcentaje) !== 15) {
+      throw new Error('La comision predeterminada debe ser 15%');
+    }
+
+    console.log('[OK] Comision nueva al 15%');
+
+    await qr.query(
+      `${commissionInsert}, comision_porcentaje) VALUES
+      (${commissionValues}, 10000, 90000, 'Prueba historica', 10)`
+    );
+
+    console.log('[OK] Comision historica al 10%');
+
+    await rejects(
+      'Comision incorrecta para una reserva nueva',
+      '23514',
+      'chk_reservas_comision',
+      `${commissionInsert}) VALUES
+      (${commissionValues}, 10000, 90000, 'Prueba invalida')`
+    );
     await rejects('Doble pago aprobado', '23505', 'uq_pagos_solicitud_aprobado',
       "INSERT INTO pagos (solicitud_id, orden_compra, monto, estado) VALUES ($1, 'DEV-TEST-DUP', 550000, 'APROBADO')", [fixture.solicitud]);
     await qr.query(`INSERT INTO pagos (solicitud_id, orden_compra, monto, estado) VALUES

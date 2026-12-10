@@ -30,12 +30,12 @@ async function main(){
       INSERT INTO verificaciones_identidad VALUES ('EN_VERIFICACION'),('VERIFICADO');
       INSERT INTO solicitudes_arriendo VALUES ('APROBADA'),('EN_VERIFICACION_KYC');
       INSERT INTO pagos VALUES ('p1','APROBADO'),('p2','REVISION_ADMIN'),('p3','APROBADO');
-      INSERT INTO reservas VALUES ('p1','CONFIRMADA',75000,7500),('p3','CANCELADA',10000,1000);
+      INSERT INTO reservas VALUES ('p1','CONFIRMADA',75000,11250),('p3','CANCELADA',10000,1000);
       INSERT INTO incidencias_soporte VALUES ('ABIERTA'),('EN_REVISION'),('RESUELTA');
       INSERT INTO auditoria_acciones VALUES (NOW());
     `);
     const d=await dashboardReport(runner.manager,account(RoleName.ADMINISTRADOR));
-    const expected={usuarios:3,propietarios_activos:1,usuarios_verificados:2,publicaciones:2,publicaciones_pendientes:1,publicaciones_aprobadas:1,kyc_pendientes:1,solicitudes:2,solicitudes_pendientes:1,reservas:2,reservas_confirmadas:1,transacciones:3,pagos_aprobados:2,pagos_revision:1,bruto_simulado:75000,comision_simulada:7500,incidencias_abiertas:2,incidencias_resueltas:1,eventos_auditoria:1};
+    const expected={usuarios:3,propietarios_activos:1,usuarios_verificados:2,publicaciones:2,publicaciones_pendientes:1,publicaciones_aprobadas:1,kyc_pendientes:1,solicitudes:2,solicitudes_pendientes:1,reservas:2,reservas_confirmadas:1,transacciones:3,pagos_aprobados:2,pagos_revision:1,bruto_simulado:75000,comision_simulada:11250,incidencias_abiertas:2,incidencias_resueltas:1,eventos_auditoria:1};
     for(const [key,value] of Object.entries(expected))assert.equal(Number(d[key]),value,key);
     assert.ok(d.consultado_en);assert.ok(d.ultimo_evento);
     console.log('[OK] Indicadores de todos los módulos y exclusión de reservas canceladas del bruto simulado');

@@ -144,7 +144,11 @@ export class TransactionsService {
       await manager.query("INSERT INTO auditoria_acciones(actor_id,entidad,identificador_objeto,accion,detalle) VALUES ($1,'pagos',$2,'REVISAR_PAGO_INTEGRACION',$3::jsonb)",[request.clienteId,pago.id,JSON.stringify({estado:pago.estado,solicitudId:request.id,ambiente:'integracion'})]);
       return 'revision';
     }
-    const totalCents=Math.round(Number(pago.monto)*100), commissionCents=Math.floor((totalCents+5)/10);
+    const COMMISSION_PERCENT = 15;
+    const totalCents = Math.round(Number(pago.monto) * 100);
+    const commissionCents = Math.floor(
+      (totalCents * COMMISSION_PERCENT + 50) / 100
+    );
     pago.estado=PaymentStatus.APROBADO;await payments.save(pago);
     const [reserva]=await manager.query(
       `INSERT INTO reservas (solicitud_id,pago_id,espacio_id,inicio,fin,importe_bruto,comision,importe_neto,
