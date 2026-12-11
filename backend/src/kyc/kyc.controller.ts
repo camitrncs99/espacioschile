@@ -38,7 +38,7 @@ export class KycController {
   }
 
   private dir(id: string) {
-    const database = createHash('sha256').update(process.env.DB_NAME || 'espacioschile_db').digest('hex');
+    const database = createHash('sha256').update(process.env.KYC_STORAGE_NAMESPACE || process.env.DB_NAME || 'espacioschile_db').digest('hex');
     return resolve(homedir(), '.espacioschile-kyc-test', database, id);
   }
 

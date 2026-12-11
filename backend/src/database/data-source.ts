@@ -3,6 +3,7 @@ import { DataSource } from 'typeorm';
 import * as dotenv from 'dotenv';
 import { join } from 'path';
 import { ALL_ENTITIES } from './entities';
+import { databaseSsl } from './connection-security';
 
 dotenv.config({ path: join(__dirname, '..', '..', '.env') });
 
@@ -16,5 +17,8 @@ export const AppDataSource = new DataSource({
   entities: ALL_ENTITIES,
   migrations: [join(__dirname, 'migrations', '*{.ts,.js}')],
   synchronize: false,
+  migrationsRun: false,
+  dropSchema: false,
+  ssl: databaseSsl(),
   logging: process.env.DB_LOGGING === 'true',
 });

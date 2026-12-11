@@ -14,6 +14,7 @@ import { AdminModule } from './admin/admin.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { ProfileModule } from './profile/profile.module';
 import { ALL_ENTITIES } from './database/entities';
+import { databaseSsl } from './database/connection-security';
 
 @Module({
   imports: [
@@ -27,6 +28,9 @@ import { ALL_ENTITIES } from './database/entities';
       database: process.env.DB_NAME || 'espacioschile_db',
       entities: ALL_ENTITIES,
       synchronize: false,
+      migrationsRun: false,
+      dropSchema: false,
+      ssl: databaseSsl(),
     }),
     SpacesModule,
     UsersModule,
