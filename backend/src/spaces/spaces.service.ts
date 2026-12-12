@@ -169,7 +169,20 @@ export class SpacesService {
     if (publication.estado !== PublicationStatus.APROBADA || owner?.estado_cuenta !== 'ACTIVA' || owner?.estado_verificacion !== 'VERIFICADO') {
       throw new NotFoundException('Publicación no disponible');
     }
-    return { ...this.publicView(publication), habitual: await getWeeklyRules(this.spacesRepository.manager, publication.espacioId) };
+    // PostGIS entrega GeoJSON [longitud, latitud]. La ficha pública solo recibe
+    // el centro de una cuadrícula aproximada de 0,01 grados, nunca el punto exacto.
+    const point = publication.espacio.ubicacion;
+    const [lng, lat] = point?.type === 'Point' && Array.isArray(point.coordinates)
+      ? point.coordinates : [];
+    const ubicacionAproximada = Number.isFinite(lat) && Number.isFinite(lng) &&
+      Math.abs(lat) <= 90 && Math.abs(lng) <= 180
+      ? { lat: Number(lat.toFixed(2)), lng: Number(lng.toFixed(2)) }
+      : null;
+    return {
+      ...this.publicView(publication),
+      ubicacionAproximada,
+      habitual: await getWeeklyRules(this.spacesRepository.manager, publication.espacioId),
+    };
   }
 
   private panelView(p: Publicacion) {

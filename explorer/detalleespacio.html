@@ -2,6 +2,8 @@
 <meta charset="utf-8">
 <meta content="width=device-width, initial-scale=1.0" name="viewport">
 <title>Detalle del Espacio - EspaciosChile</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
@@ -162,6 +164,12 @@
 <span class="material-symbols-outlined text-primary" data-icon="security">security</span> Seguro
 </div>
 </div>
+</section>
+<section class="space-y-sm" aria-labelledby="map-heading">
+<h2 id="map-heading" class="font-title-lg text-title-lg text-on-surface">Ubicación aproximada</h2>
+<p class="text-sm text-on-surface-variant">El área destacada indica el sector estimado. La dirección exacta permanece privada hasta la confirmación de la reserva.</p>
+<div id="detail-map" class="w-full rounded-xl border border-outline-variant bg-surface-container-high" style="height:320px;z-index:0" aria-label="Mapa del sector aproximado" hidden></div>
+<p id="detail-map-status" role="status" aria-live="polite" class="text-sm text-on-surface-variant">Consultando ubicación…</p>
 </section>
 <section class="review-public mt-5"><h2>Propietario</h2><p id="public-owner">Consultando información pública…</p></section>
 <section class="review-public mt-5"><h2>Valoraciones del espacio</h2><div id="public-reviews">Consultando valoraciones…</div></section>
@@ -337,6 +345,45 @@
     });
     select(0);
   }
+  let detailMap = null;
+  function renderLocation(space) {
+    const container = $('detail-map');
+    const status = $('detail-map-status');
+    if (detailMap) { detailMap.remove(); detailMap = null; }
+    container.hidden = true;
+    const locality = [space.commune, space.region].filter(Boolean).join(', ');
+    const point = space.location;
+    if (!point || !window.L) {
+      status.textContent = (locality ? locality + ' · ' : '') + 'Mapa no disponible.';
+      return;
+    }
+    try {
+      container.hidden = false;
+      const bounds = L.latLngBounds(
+        [Math.max(-90,point.lat-0.005), Math.max(-180,point.lng-0.005)],
+        [Math.min(90,point.lat+0.005), Math.min(180,point.lng+0.005)]
+      );
+      detailMap = L.map(container, {scrollWheelZoom:false});
+      detailMap.fitBounds(bounds,{padding:[20,20],maxZoom:14});
+      const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+        maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      });
+      let tilesFailed = false;
+      tiles.on('tileerror',()=>{ tilesFailed = true; status.textContent='No se pudieron cargar algunas imágenes del mapa. '+locality; });
+      tiles.on('loading',()=>{tilesFailed=false;});
+      tiles.on('load',()=>{if(!tilesFailed)status.textContent=locality;});
+      tiles.addTo(detailMap);
+      L.rectangle(bounds,{color:'#006d36',weight:2,fillOpacity:0.22}).addTo(detailMap);
+      status.textContent = locality;
+      const map = detailMap;
+      requestAnimationFrame(()=>{if(detailMap===map)map.invalidateSize();});
+    } catch (_) {
+      if(detailMap)detailMap.remove();
+      detailMap=null;
+      container.hidden=true;
+      status.textContent=(locality ? locality+' · ' : '')+'Mapa no disponible.';
+    }
+  }
   function render(space) {
     currentSpace = space;
     document.title = safeText(space.title) + ' - EspaciosChile';
@@ -347,6 +394,7 @@
     const mode = ({DIA:'día',HORA:'hora',MES:'mes',SEMANA:'semana'})[String(space.pricingMode || '').toUpperCase()] || 'período';
     $('space-price').textContent = money(price) + ' / ' + mode;
     renderGallery(space);
+    renderLocation(space);
     const amenities = Array.isArray(space.amenities) ? space.amenities : [];
     const shown = [space.category, space.surfaceM2 ? `${space.surfaceM2} m²` : null,...amenities].filter(Boolean);
     $('space-amenities').replaceChildren();
@@ -360,6 +408,9 @@
     submit.classList.toggle('cursor-not-allowed',submit.disabled);
   }
   function errorState(message) {
+    if(detailMap){detailMap.remove();detailMap=null;}
+    $('detail-map').hidden=true;
+    $('detail-map-status').textContent='Ubicación no disponible.';
     $('space-title').textContent = message;
     $('space-description').textContent = 'Vuelve al buscador para seleccionar otro espacio.';
     $('space-price').textContent = 'No disponible';
