@@ -165,22 +165,7 @@ export class KycController {
   }
 
   @Post('owner')
-  async owner(@CurrentUser() user: Usuario) {
-    this.demo();
-    this.client(user);
-    await this.db.transaction(async manager => {
-      const [account] = await manager.query('SELECT estado_verificacion FROM usuarios WHERE id_usuario=$1 FOR UPDATE', [user.id]);
-      if (account?.estado_verificacion !== 'VERIFICADO') throw new ForbiddenException('Debes tener la identidad verificada antes de habilitar funciones de propietario');
-      const rows = await manager.query(
-        "INSERT INTO usuarios_roles (usuario_id,rol_id) SELECT $1,id_rol FROM roles WHERE nombre='propietario' ON CONFLICT DO NOTHING RETURNING rol_id",
-        [user.id],
-      );
-      if (rows.length) await manager.query(
-        "INSERT INTO auditoria_acciones (actor_id,entidad,identificador_objeto,accion,detalle) VALUES ($1,'usuarios',$1,'HABILITAR_PROPIETARIO_DEMO',$2::jsonb)",
-        [user.id, JSON.stringify({ rol: 'propietario' })],
-      );
-    });
-    const roles = await this.db.query('SELECT r.nombre FROM usuarios_roles ur JOIN roles r ON r.id_rol=ur.rol_id WHERE ur.usuario_id=$1', [user.id]);
-    return { estado: 'VERIFICADO', roles: roles.map(r => r.nombre) };
+  async owner() {
+    throw new ForbiddenException('Solicita la habilitación mediante acreditación tributaria');
   }
 }

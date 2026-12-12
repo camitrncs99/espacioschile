@@ -180,8 +180,8 @@
 <!-- Aviso de activación de propietario para clientes registrados -->
 <div id="habilitar-propietario" class="hidden w-full max-w-4xl mb-md bg-surface-container-lowest border border-outline-variant rounded-xl p-md shadow-sm" role="region" aria-label="Habilitar funciones de propietario">
   <h2 class="font-title-lg text-title-lg text-primary font-bold mb-xs">Publica también como propietario</h2>
-  <p class="font-body-md text-body-md text-on-surface-variant mb-sm">Tu cuenta seguirá permitiéndote solicitar arriendos. Para publicar espacios, primero debes habilitar las funciones de propietario. Después de verificar tu identidad puedes habilitar el rol propietario sin perder tus funciones de cliente.</p>
-  <button id="activar-propietario" type="button" class="bg-secondary text-on-secondary px-md py-sm rounded-lg font-semibold hover:opacity-90">Habilitar funciones de propietario</button>
+  <p class="font-body-md text-body-md text-on-surface-variant mb-sm">Tu cuenta seguirá permitiéndote solicitar arriendos. Para publicar espacios, primero debes habilitar las funciones de propietario. Solicita la habilitación mediante acreditación tributaria. La verificación de identidad se realiza por separado y es necesaria para publicar.</p>
+  <button id="activar-propietario" type="button" class="bg-secondary text-on-secondary px-md py-sm rounded-lg font-semibold hover:opacity-90">Solicitar habilitación como propietario</button>
 </div>
 <p id="publicacion-error" class="hidden w-full max-w-4xl mb-md p-sm rounded-lg bg-error-container text-on-error-container text-sm" role="alert"></p>
 <!-- Main Form Area -->
@@ -561,7 +561,7 @@
   }
 
   document.getElementById('activar-propietario').addEventListener('click', () => {
-    location.href='../verificacion/verificacionidentidad.html?next=publicar';
+    location.href='../verificacion/acreditaciontributaria.html';
   });
 
   function continuarPublicacion() {

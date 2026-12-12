@@ -31,8 +31,9 @@
     const labels={NO_VERIFICADO:'No verificada',EN_VERIFICACION:'En revisión',VERIFICADO:'Verificada (pruebas)',RECHAZADO:'Rechazada',REVOCADA:'Revocada'};
     const owner=p.roles.includes('propietario'), verified=p.estado_verificacion==='VERIFICADO';
     $('identity-status').textContent='Identidad: '+(labels[p.estado_verificacion]||p.estado_verificacion);
-    $('owner-status').textContent=owner?'Tienes habilitadas las funciones de propietario y cliente.':verified?'Puedes habilitar las funciones de propietario desde aquí.':'Para habilitar las funciones de propietario debes verificar primero tu identidad.';
-    $('identity-link').textContent=owner?'Consultar verificación':verified?'Habilitar funciones de propietario':'Iniciar o consultar verificación';
+    $('owner-status').textContent=owner?'Tienes habilitadas las funciones de propietario y cliente.':'Solicita la habilitación mediante acreditación tributaria.';
+    $('identity-link').textContent='Consultar verificación de identidad';
+    $('tax-link').textContent=owner?'Consultar acreditación tributaria':'Solicitar habilitación como propietario';
     window.EspaciosAvatar?.update(p.id, p.foto, session.accessToken);
     const suspended=p.estado_cuenta==='SUSPENDIDA';
     for(const id of ['phone','description','photo','remove-photo','save'])$(id).disabled=suspended;

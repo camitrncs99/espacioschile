@@ -1,3 +1,4 @@
+import { TributaryController } from './tributary/tributary.controller';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule } from '@nestjs/config';
@@ -43,7 +44,7 @@ import { databaseSsl } from './database/connection-security';
     ReviewsModule,
     ProfileModule,
   ],
-  controllers: [AppController],
+  controllers: [AppController, TributaryController],
   providers: [AppService],
 })
 export class AppModule {}
