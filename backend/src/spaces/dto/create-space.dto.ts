@@ -5,7 +5,6 @@ import {
   IsOptional,
   IsArray,
   Min,
-  Max,
   MaxLength,
   IsNotEmpty,
   IsUUID,
@@ -52,17 +51,10 @@ export class CreateSpaceDto {
   @IsString()
   region?: string = 'Región Metropolitana';
 
-  @Type(() => Number)
-  @IsNumber()
-  @Min(-90)
-  @Max(90)
-  lat: number;
-
-  @Type(() => Number)
-  @IsNumber()
-  @Min(-180)
-  @Max(180)
-  lng: number;
+  @IsOptional()
+  @IsString()
+  @MaxLength(3000)
+  locationToken?: string;
 
   @IsEnum(PricingModality)
   pricingMode: PricingModality;

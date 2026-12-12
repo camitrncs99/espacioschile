@@ -19,6 +19,8 @@
 #edit-message{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:850px){.edit-fields{grid-template-columns:1fr}}
 </style>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 </head>
 <body data-owner-section="spaces">
 <header><a class="brand" href="../inicio.html">EspaciosChile</a><nav><a href="dashboardpropietario.html">Mis espacios</a><a href="../cliente/mi-actividad.html">Mi actividad</a></nav></header>
@@ -44,10 +46,13 @@
 <label for="region">Región<input id="region" required maxlength="80"></label>
 <label for="commune">Comuna<input id="commune" required maxlength="80"></label>
 <label for="address">Dirección privada<input id="address" required maxlength="1000"></label>
-<label for="lat">Latitud<input id="lat" type="number" min="-90" max="90" step="any" required></label>
-<label for="lng">Longitud<input id="lng" type="number" min="-180" max="180" step="any" required></label>
 </div>
-<p class="muted">Si cambias la dirección, actualiza también las coordenadas del espacio.</p>
+<p class="muted">Si cambias la dirección, busca y confirma la nueva ubicación. Si no cambia, se conserva la ubicación registrada.</p>
+<label><input id="geo-consent" type="checkbox" style="width:auto"> Autorizo consultar una dirección de prueba no confidencial con Geoapify.</label>
+<button id="geo-search" type="button">Buscar nueva dirección</button>
+<p id="geo-status" role="status">Busca la dirección solo si cambias su ubicación.</p>
+<div id="geo-map" style="height:300px;z-index:0" hidden></div>
+<p class="muted">Geocodificación por <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</p>
 <h3>Amenidades</h3><div id="amenities"></div>
 <h3>Condiciones de uso</h3>
 <div id="rules" hidden></div>
@@ -68,5 +73,5 @@
 </form>
 </main>
 <footer><a href="../terminos-y-condiciones.html">Términos y condiciones</a><a href="../politica-de-privacidad.html">Privacidad</a><a href="../contacto.html">Contacto Local</a></footer>
-<script src="../api.js"></script><script src="panel-propietario.js"></script><script src="editarpublicacion.js"></script>
+<script src="../api.js"></script><script src="panel-propietario.js"></script><script src="../geocodificacion.js"></script><script src="editarpublicacion.js"></script>
 </body></html>

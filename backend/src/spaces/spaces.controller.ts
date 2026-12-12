@@ -20,6 +20,12 @@ export class SpacesController {
     return await this.spacesService.create(createSpaceDto, user);
   }
 
+  @Post('geocode')
+  @UseGuards(JwtAuthGuard)
+  geocode(@Body() body: {addressStreet:string;commune:string;region:string;consent?:boolean}, @CurrentUser() user:User) {
+    return this.spacesService.previewLocation(body,user);
+  }
+
   @Get()
   async getSpaces(@Query() searchDto: SearchSpacesDto) {
     return await this.spacesService.search(searchDto);

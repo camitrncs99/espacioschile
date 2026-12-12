@@ -253,7 +253,7 @@
     if(String(b.titulo||'').trim().length<8||String(b.descripcion||'').trim().length<30)return 'Completa el título y la descripción en el paso 2.';
     if(!(Number(b.precio)>0)||!(Number(b.superficie)>0)||!b.region||!b.comuna||!String(b.direccion||'').trim())return 'Faltan precio, superficie o dirección en el paso 2.';
     if(photos.length<1||photos.length>5)return 'Debes conservar entre 1 y 5 fotografías del paso 2.';
-    if(!String(b.lat??'').trim()||!String(b.lng??'').trim()||!Number.isFinite(Number(b.lat))||!Number.isFinite(Number(b.lng))||Math.abs(Number(b.lat))>90||Math.abs(Number(b.lng))>180)return 'Completa las coordenadas válidas en el paso 2.';
+    if(!b.location?.token||b.location.key!==JSON.stringify({addressStreet:b.direccion.trim(),commune:b.comuna.trim(),region:b.region.trim()}))return 'Busca y confirma la dirección en el paso 2.';
     if(!c.reglas||Object.keys(rules).some(key=>!['si','no'].includes(c.reglas[key])))return 'Falta completar alguna regla del paso 3.';
     return null;
   }
@@ -326,7 +326,7 @@
       const publication=await EspaciosAPI.request('/spaces',{method:'POST',authenticated:true,body:{
         title:b.titulo.trim(),description:b.descripcion.trim(),tipoId:type.id,
         surfaceM2:Number(b.superficie),addressStreet:b.direccion.trim(),commune:b.comuna,
-        region:b.region,lat:Number(b.lat),lng:Number(b.lng),pricingMode:a.modalidad.toUpperCase(),
+        region:b.region,locationToken:b.location.token,pricingMode:a.modalidad.toUpperCase(),
         unitPrice:Number(b.precio),amenityIds:[...new Set(amenityIds)],images,
         condiciones:JSON.stringify(c.reglas)
       }});

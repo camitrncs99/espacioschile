@@ -1,3 +1,4 @@
+import { Address, issueLocationToken, lookupAddress, verifyLocationToken } from './geocoding';
 import { getWeeklyRules, isHabituallyAvailable, normalizeWeeklyRules } from './habitual-availability';
 import { refreshSpaceLifecycle } from '../bookings/booking-lifecycle';
 import { expireBookingKyc } from '../kyc/booking-kyc';
@@ -29,6 +30,14 @@ export class SpacesService {
     private readonly spaceAmenitiesRepository: Repository<EspacioAmenidad>,
   ) {}
 
+  async previewLocation(body: Address & {consent?:boolean}, owner:Usuario) {
+    this.requireRole(owner, RoleName.PROPIETARIO);
+    if (owner.estadoVerificacion !== KycStatus.VERIFICADO) throw new ForbiddenException('Debes verificar tu identidad antes de buscar la ubicación');
+    if(body?.consent!==true) throw new BadRequestException('Autoriza la consulta de la dirección ficticia al proveedor externo');
+    const result=await lookupAddress(body,owner.id);
+    return {...result,locationToken:issueLocationToken(owner.id,body,result)};
+  }
+
   async create(
     createSpaceDto: CreateSpaceDto,
     owner: Usuario,
@@ -43,6 +52,7 @@ export class SpacesService {
     if (createSpaceDto.images.some(image => image.length > 2000000 || !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(image))) {
       throw new BadRequestException('Las fotografías deben ser JPEG válidos y comprimidos');
     }
+    const point = verifyLocationToken(createSpaceDto.locationToken,owner.id,createSpaceDto);
     const id = await this.spacesRepository.manager.transaction(async (manager) => {
       const [account]=await manager.query("SELECT estado_cuenta,estado_verificacion FROM usuarios WHERE id_usuario=$1 FOR UPDATE",[owner.id]);
       if(account?.estado_cuenta!=='ACTIVA'||account?.estado_verificacion!=='VERIFICADO')throw new ForbiddenException('Cuenta no habilitada para publicar');
@@ -64,7 +74,7 @@ export class SpacesService {
         region: createSpaceDto.region || 'Región Metropolitana',
         comuna: createSpaceDto.commune,
         direccionPrivada: createSpaceDto.addressStreet,
-        ubicacion: { type: 'Point', coordinates: [createSpaceDto.lng, createSpaceDto.lat] },
+        ubicacion: { type: 'Point', coordinates: [point.lng, point.lat] },
         superficieM2: createSpaceDto.surfaceM2 ?? null,
         capacidad: createSpaceDto.capacityPeople ?? null,
       }));
@@ -338,7 +348,6 @@ export class SpacesService {
       locked: await this.hasPublicationHistory(this.spacesRepository.manager, id),
       title: p.titulo, description: p.descripcion, tipoId: e.tipoId,
       region: e.region, commune: e.comuna, addressStreet: e.direccionPrivada,
-      lng: e.ubicacion.coordinates[0], lat: e.ubicacion.coordinates[1],
       surfaceM2: e.superficieM2 == null ? null : Number(e.superficieM2),
       capacityPeople: e.capacidad, pricingMode: p.modalidad, unitPrice: Number(p.precioUnitario),
       condiciones: p.condiciones || '',
@@ -394,10 +403,8 @@ export class SpacesService {
       const existingAmenities = (e.espacioAmenidades || []).map(a => a.amenidadId).sort();
       const same = (a: unknown,b: unknown) => JSON.stringify(a) === JSON.stringify(b);
       const conditions = dto.condiciones || '';
-      const coordinates = e.ubicacion.coordinates;
-      const contractualChange = e.tipoId !== dto.tipoId || e.region !== region ||
-        e.comuna !== commune || e.direccionPrivada !== address ||
-        coordinates[0] !== dto.lng || coordinates[1] !== dto.lat ||
+      const addressChanged = e.region.trim() !== region || e.comuna.trim() !== commune || e.direccionPrivada.trim() !== address;
+      const contractualChange = e.tipoId !== dto.tipoId || addressChanged ||
         (e.superficieM2 == null ? null : Number(e.superficieM2)) !== (dto.surfaceM2 ?? null) ||
         (e.capacidad ?? null) !== (dto.capacityPeople ?? null) ||
         p.modalidad !== dto.pricingMode || Number(p.precioUnitario) !== dto.unitPrice ||
@@ -413,9 +420,10 @@ export class SpacesService {
         for (const amenidadId of amenityIds) {
           if (!(await manager.getRepository(Amenidad).findOneBy({id:amenidadId}))) throw new BadRequestException('Amenidad inexistente');
         }
+        const point = addressChanged ? verifyLocationToken(dto.locationToken,owner.id,{addressStreet:address,commune,region}) : null;
         await manager.getRepository(Espacio).update(spaceId,{
           tipoId:dto.tipoId,region,comuna:commune,direccionPrivada:address,
-          ubicacion:{type:'Point',coordinates:[dto.lng,dto.lat]},
+          ...(point ? {ubicacion:{type:'Point' as const,coordinates:[point.lng,point.lat]}} : {}),
           superficieM2:dto.surfaceM2 ?? null,capacidad:dto.capacityPeople ?? null,
         });
         if (!same(existingAmenities,amenityIds)) {

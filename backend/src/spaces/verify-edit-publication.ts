@@ -1,6 +1,7 @@
 // Pruebas de integración en la BD configurada. Toda la prueba se revierte.
 import { strict as assert } from 'assert';
 import { AppDataSource } from '../database/data-source';
+import { issueLocationToken } from './geocoding';
 import { SpacesService } from './spaces.service';
 import { Espacio } from './entities/space.entity';
 import { Publicacion, PricingModality, PublicationStatus } from './entities/publication.entity';
@@ -30,8 +31,8 @@ async function main() {
     const service = new SpacesService(m.getRepository(Espacio),m.getRepository(Publicacion),m.getRepository(Fotografia),m.getRepository(EspacioAmenidad));
     const created = await service.create({
       title:'Edición temporal', description:'Prueba que será revertida', tipoId:type.id,
-      region:'Región Metropolitana', commune:'Santiago', addressStreet:'Dirección ficticia',
-      lat:-33.45,lng:-70.66,surfaceM2:40,capacityPeople:8,
+      region:'Región Metropolitana', commune:'Santiago', addressStreet:'Dirección ficticia 123',
+      locationToken:issueLocationToken(owner.id,{region:'Región Metropolitana',commune:'Santiago',addressStreet:'Dirección ficticia 123'},{lat:-33.45,lng:-70.66}),surfaceM2:40,capacityPeople:8,
       pricingMode:PricingModality.HORA,unitPrice:10000,amenityIds:[],images:[photoA],
     },owner);
     const id = created.id;

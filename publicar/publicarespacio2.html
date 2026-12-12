@@ -247,25 +247,16 @@
 </div>
 <div>
 <label class="block font-label-md text-label-md text-on-surface mb-xs" for="direccion">Dirección Exacta</label>
-<input class="w-full bg-background border border-outline-variant rounded-lg px-sm py-3 text-on-surface focus:ring-2 focus:ring-primary focus:border-primary focus:outline-none transition-shadow font-body-md" id="direccion" name="direccion" required minlength="5" placeholder="Av. Américo Vespucio 1234" type="text">
+<input class="w-full bg-background border border-outline-variant rounded-lg px-sm py-3 text-on-surface focus:ring-2 focus:ring-primary focus:border-primary focus:outline-none transition-shadow font-body-md" id="direccion" name="direccion" required minlength="5" maxlength="250" placeholder="Av. Américo Vespucio 1234" type="text">
 </div>
 <div>
-  <h3 class="font-bold text-primary mb-2">Ubicación en el mapa</h3>
-  <p class="text-sm text-on-surface-variant mb-3">Busca visualmente la dirección, acerca el mapa y haz clic en la ubicación exacta del espacio. Puedes arrastrar el marcador para ajustarlo.</p>
-  <div id="location-map" class="w-full bg-surface-container-high rounded-lg border border-outline-variant" style="height:340px;z-index:0"></div>
-  <p id="location-map-status" class="mt-2 text-sm text-on-surface-variant" role="status" aria-live="polite">Selecciona la ubicación en el mapa.</p>
-  <details class="mt-3">
-    <summary class="cursor-pointer text-sm text-primary font-semibold">Ingresar coordenadas manualmente (alternativa)</summary>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-md mt-2">
-      <label class="block">Latitud
-        <input class="w-full rounded-lg border border-outline-variant p-3" id="lat" type="text" inputmode="decimal" placeholder="-33.3646">
-      </label>
-      <label class="block">Longitud
-        <input class="w-full rounded-lg border border-outline-variant p-3" id="lng" type="text" inputmode="decimal" placeholder="-70.7314">
-      </label>
-    </div>
-    <p class="text-xs text-on-surface-variant">Se acepta punto o coma decimal. La dirección escrita no se geocodifica automáticamente.</p>
-  </details>
+  <h3 class="font-bold text-primary mb-2">Ubicación automática</h3>
+  <p class="text-sm text-on-surface-variant mb-3">Busca la dirección completa y confirma el resultado. No necesitas ingresar coordenadas.</p>
+  <label class="flex gap-2 items-start text-sm mb-3"><input id="geo-consent" type="checkbox"> Autorizo consultar esta dirección de prueba con Geoapify. Usa solo direcciones públicas o ficticias no confidenciales.</label>
+  <button id="geo-search" type="button" class="bg-secondary text-on-secondary px-4 py-2 rounded-lg font-semibold">Buscar dirección</button>
+  <p id="location-map-status" class="mt-2 text-sm text-on-surface-variant" role="status" aria-live="polite">Busca y confirma la dirección antes de continuar.</p>
+  <div id="location-map" class="w-full bg-surface-container-high rounded-lg border border-outline-variant mt-3" style="height:340px;z-index:0" hidden></div>
+  <p class="text-xs mt-2">Geocodificación por <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</p>
 </div>
 </section>
 <!-- Actions -->
@@ -293,6 +284,8 @@
 
 
 <script src="../session-management.js"></script>
+<script src="../api.js"></script>
+<script src="../geocodificacion.js"></script>
 <script>
 (() => {
   'use strict';
@@ -317,74 +310,7 @@
   let step1 = null;
   let db = null;
   let busy = false;
-  const latInput = document.getElementById('lat');
-  const lngInput = document.getElementById('lng');
-  const mapStatus = document.getElementById('location-map-status');
-  let locationMap = null;
-  let locationMarker = null;
-  const regionCenters = {'Región Metropolitana': [-33.45,-70.66], 'Valparaíso': [-33.0458,-71.6197]};
-  function parseCoordinate(raw, bound) {
-    const normalized = String(raw).trim().replace(',', '.');
-    if (!/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(normalized)) return null;
-    const value = Number(normalized);
-    return Number.isFinite(value) && Math.abs(value) <= bound ? value : null;
-  }
-  function getCoordinates() {
-    const lat = parseCoordinate(latInput.value,90);
-    const lng = parseCoordinate(lngInput.value,180);
-    return lat === null || lng === null ? null : {lat,lng};
-  }
-  function showSelectedLocation(lat,lng) {
-    latInput.value = lat.toFixed(6);
-    lngInput.value = lng.toFixed(6);
-    if (locationMap) {
-      if (!locationMarker) {
-        locationMarker = L.marker([lat,lng],{draggable:true}).addTo(locationMap);
-        locationMarker.on('dragend',()=> {
-          const point=locationMarker.getLatLng();
-          showSelectedLocation(point.lat,point.lng);
-        });
-      } else locationMarker.setLatLng([lat,lng]);
-    }
-    mapStatus.textContent = 'Ubicación seleccionada: '+latInput.value+', '+lngInput.value;
-    saveFields();
-  }
-  function initLocationMap() {
-    const saved = getCoordinates();
-    if (!window.L) {
-      document.getElementById('location-map').hidden = true;
-      document.querySelector('#location-map-status + details').open = true;
-      mapStatus.textContent = 'No se pudo cargar el mapa. Puedes ingresar las coordenadas manualmente.';
-      return;
-    }
-    try {
-      locationMap=L.map('location-map',{worldCopyJump:true}).setView(saved?[saved.lat,saved.lng]:(regionCenters[region.value]||regionCenters['Región Metropolitana']),saved?16:11);
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
-        maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-      }).addTo(locationMap);
-      locationMap.on('click',event=> {
-        const point=event.latlng.wrap();
-        showSelectedLocation(point.lat,point.lng);
-      });
-      if(saved) showSelectedLocation(saved.lat,saved.lng);
-    } catch(error) {
-      if(locationMap)locationMap.remove();
-      locationMap=null;
-      document.getElementById('location-map').hidden=true;
-      document.querySelector('#location-map-status + details').open=true;
-      mapStatus.textContent='El mapa no está disponible. Ingresa las coordenadas manualmente.';
-    }
-  }
-  for(const input of [latInput,lngInput])input.addEventListener('change',()=>{
-    const point=getCoordinates();
-    if(point){
-      showSelectedLocation(point.lat,point.lng);
-      if(locationMap)locationMap.setView([point.lat,point.lng],16);
-    }else{
-      if(locationMarker){locationMarker.remove();locationMarker=null;}
-      mapStatus.textContent='Selecciona una ubicación o ingresa coordenadas válidas.';
-    }
-  });
+  let picker = null;
 
   function readJson(storage, key) {
     try { return JSON.parse(storage.getItem(key) || 'null'); }
@@ -439,20 +365,20 @@
   function saveFields() {
     if (!owner) return;
     const fields = {};
-    for (const id of ['titulo','descripcion','precio','superficie','region','comuna','direccion','lat','lng']) {
+    for (const id of ['titulo','descripcion','precio','superficie','region','comuna','direccion']) {
       fields[id] = document.getElementById(id).value;
     }
-    const point=getCoordinates();
-    if(point){fields.lat=String(point.lat);fields.lng=String(point.lng);}
+    fields.location=picker?.current()||null;
     sessionStorage.setItem(PASO2, JSON.stringify({emailPropietario:owner, ...fields, photoCount:photos.length}));
   }
   function loadFields() {
     const data = readJson(sessionStorage, PASO2);
     if (!data || String(data.emailPropietario || '').toLowerCase() !== owner) return;
-    for (const id of ['titulo','descripcion','precio','superficie','region','direccion','lat','lng']) {
+    for (const id of ['titulo','descripcion','precio','superficie','region','direccion']) {
       if (typeof data[id] === 'string') document.getElementById(id).value = data[id];
     }
     populateComunas(data.comuna || '');
+    return data.location;
   }
 
   // IndexedDB guarda imágenes como archivos binarios, evitando límites de sessionStorage.
@@ -564,10 +490,7 @@
   });
   region.addEventListener('change',()=>{
     populateComunas();
-    latInput.value='';lngInput.value='';
-    if(locationMarker){locationMarker.remove();locationMarker=null;}
-    if(locationMap&&regionCenters[region.value])locationMap.setView(regionCenters[region.value],11);
-    mapStatus.textContent='Selecciona la ubicación del espacio en el mapa.';
+    picker?.clear();
     saveFields();
   });
   form.addEventListener('input',()=>{if(owner)saveFields();});
@@ -577,8 +500,8 @@
     clearFail();
     if (!checkAccess()) return;
     if (!form.reportValidity()) return;
-    if (!getCoordinates()) {
-      fail('Selecciona la ubicación del espacio en el mapa o ingresa coordenadas válidas.');
+    if (!picker?.current()) {
+      fail('Busca y confirma la dirección antes de continuar.');
       document.getElementById('location-map-status').scrollIntoView({behavior:'smooth',block:'center'});
       return;
     }
@@ -596,8 +519,11 @@
   if (!checkAccess()) return;
   setPriceLabel();
   populateComunas();
-  loadFields();
-  initLocationMap();
+  const initialLocation=loadFields();
+  picker=EspaciosGeo.create({address:document.getElementById('direccion'),commune:comuna,region,
+    button:document.getElementById('geo-search'),consent:document.getElementById('geo-consent'),
+    status:document.getElementById('location-map-status'),container:document.getElementById('location-map'),
+    initial:initialLocation,onChange:saveFields});
   openPhotosDb().then(async database=>{
     db=database;
     const saved = await dbGet();

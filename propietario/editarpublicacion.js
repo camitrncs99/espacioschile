@@ -7,9 +7,9 @@
     location.replace(session ? '../inicio.html' : '../auth/login.html');
     return;
   }
-  let original, images = [], busy = false, saved = false, rules = null;
+  let original, images = [], busy = false, saved = false, rules = null, picker = null;
   const labels = {modificacionesEstructurales:'Modificaciones estructurales',accesoNocturno:'Acceso nocturno',cargaPesada:'Carga pesada',eventosPublico:'Eventos y atención de público'};
-  const fields = {title:'title',description:'description',type:'tipoId',surface:'surfaceM2',capacity:'capacityPeople',mode:'pricingMode',price:'unitPrice',region:'region',commune:'commune',address:'addressStreet',lat:'lat',lng:'lng'};
+  const fields = {title:'title',description:'description',type:'tipoId',surface:'surfaceM2',capacity:'capacityPeople',mode:'pricingMode',price:'unitPrice',region:'region',commune:'commune',address:'addressStreet'};
   function message(text, error=false) {
     $('edit-message').textContent = text;
     $('edit-message').className = error ? 'error' : 'success';
@@ -95,7 +95,13 @@
     if(!original.locked){
       for(const [field,key] of Object.entries(fields)){
         if(['title','description'].includes(field))continue;
-        draft[key]=['surface','capacity','price','lat','lng'].includes(field)?numberOrNull($(field)):$(field).value;
+        draft[key]=['surface','capacity','price'].includes(field)?numberOrNull($(field)):$(field).value;
+      }
+      const changed=['addressStreet','commune','region'].some(key=>String(draft[key]).trim()!==String(original[key]).trim());
+      if(changed){
+        const point=picker?.current();
+        if(!point){message('Busca y confirma la nueva dirección antes de guardar.',true);return;}
+        draft.locationToken=point.token;
       }
       draft.condiciones=conditions();
       draft.amenityIds=[...$('amenities').querySelectorAll('input:checked')].map(el=>el.value);
@@ -120,6 +126,8 @@
         const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.value=a.id;check.checked=data.amenityIds.includes(a.id);
         label.append(check,document.createTextNode(a.nombre));$('amenities').append(label);
       }
+      picker=EspaciosGeo.create({address:$('address'),commune:$('commune'),region:$('region'),
+        button:$('geo-search'),consent:$('geo-consent'),status:$('geo-status'),container:$('geo-map')});
       initRules(data.condiciones);
       $('contract-fields').disabled=data.locked;$('locked-info').hidden=!data.locked;
       $('edit-form').hidden=false;renderPhotos();message('Publicación cargada.');
